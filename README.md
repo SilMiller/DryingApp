@@ -8,5 +8,7 @@ I will also upload my LaTeX files here once we move on to the manuscript.
 # TO DO: 
 
 ## Graphs 
-- [v] ~~Added contour plot~~
+- [x] ~~Added contour plot~~
+- [x] ~~Added slider to contour plot~~
+	- [x] ~~fixed directly ensuing bugs~~
 
