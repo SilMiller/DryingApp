@@ -4,3 +4,9 @@ This is the GUI for a tensorflow-based surrogate model of temperature and moistu
 To run, run from DryingAppGUI. It is dependent on genericBigelow for bacterial kinetics and loadwclasses for the tensorflow model. 
 
 I will also upload my LaTeX files here once we move on to the manuscript. 
+
+# TO DO: 
+
+## Graphs 
+- [v] ~~Added contour plot~~
+
