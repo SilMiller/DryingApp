@@ -8,7 +8,34 @@ I will also upload my LaTeX files here once we move on to the manuscript.
 # TO DO: 
 
 ## Graphs 
+### Phys Graphs
 - [x] ~~Added contour plot~~
 - [x] ~~Added slider to contour plot~~
 	- [x] ~~fixed directly ensuing bugs~~
+- [ ] fix midpoint graph to use data from model
+
+## To add comparison capabilities: 
+1. separate textboxes for numbers + for their labels on the sliders	
+	1. make the numbers larger and more visible
+2. add a second set of numbers 
+3. add a lock button next to the compute button
+	1. add the button itself
+	2. class attributes for the values
+	3. (connect them)
+3. re-write the graphing functions to take an arbitrary number of parameters (while still running them w one)
+4. save the results of multiple tensorflow model runs
+	1. figure out how to do this
+5. graph multiple things on the same graph
+	1. (deal w avg first, then midpt)
+	
+
+## Readability issues
+- [ ] enlarge size of text on PhysTab
+- [ ] deal with the fact that the titles for the midpoint graphs overlap when window is too small
+- [ ] change RH and D_ref to be sliders
+- [ ] add axis labels and titles to contour graphs + their colorbars
+- [ ] change from seconds to hours for midpt and avg graphs
+- [ ] prevent the title from running off the page
+
+
 
