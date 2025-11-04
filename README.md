@@ -37,5 +37,18 @@ I will also upload my LaTeX files here once we move on to the manuscript.
 - [ ] change from seconds to hours for midpt and avg graphs
 - [ ] prevent the title from running off the page
 
+## Aesthetic issues/longer term GUI issues
+- [ ] color code the different units (phys vs bact vs qual)
+- [ ] enable the user to minimize the input section and see only the graphs
+
+## Needs to be addressed before moving onto mobile: 
+- [x] ~~located USB-A to USB-C cable~~
+- [x] ~~successfully installed the app~~
+- [ ] deal with NDK situation
+- [ ] compile again 
+- [ ] make sure all components are present
+	- [ ] may need to temporarily fork and hardcode the size of some things
+	- [ ] enable dynamic sizing (so that it's the correct size on both phone and computer
+	
 
 
