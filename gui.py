@@ -47,7 +47,9 @@ class slider_format(BoxLayout):
         # Set parameter-dependent properties after .kv has created the widgets
         self.ids.min_label.text = str(left)
         self.ids.max_label.text = str(right)
-        self.ids.value_label.text = namee + ': ' + str(default)
+        self.ids.value_label.text = namee + ': ' #+ str(default)
+        self.ids.valnow.text = str(default)
+    
         
         self.ids.inslider.min = left
         self.ids.inslider.max = right
@@ -58,7 +60,8 @@ class slider_format(BoxLayout):
         self.ids.inslider.bind(value=self.on_slider_change)
     
     def on_slider_change(self, instance, value):
-        self.ids.value_label.text = self.namee + ': ' + str(round(float(self.ids.inslider.value), 1))
+        self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
+        self.ids.valnow.text = str(round(float(self.ids.inslider.value), 1))
     
 class number_input_format(BoxLayout):
     def __init__(self, namee='Value', min_val=0, max_val=100, default=50, step=1, **kwargs):
@@ -217,17 +220,13 @@ class PhysUnit(InputUnit):
         self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
         self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
 
-        #self.disp = u_data(self.inputraw_lstm)  
+
         
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)
     
     def midpoint_plots(self):
-        
-        # self.df=singlePtData('SampleData/T-Mangonm_n_400.csv', 'SampleData/cl-Mangonm_n_400.csv', 1776)
-        # print(self.df)
-        """Create the initial matplotlib plot"""
-        #self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
+
         
         # Create the plot
         self.mdptT = np.empty([1, 1221])
@@ -241,11 +240,9 @@ class PhysUnit(InputUnit):
         
         self.figpnt,self.axespnt=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT-273.15,'r^',markersize=3,label='Ensemble')
-        #self.pltpntT1=self.axespnt[0].plot(self.df['timestamp'],self.df['temperature']-273,'r^',markersize=3,label='Ensemble')
-        # pltpntT1=axespnt[0].plot(tstpch,stpltT1C[40*9+19]-273,'b*',markersize=3, label='Best interval model')
+
         self.pntpltcl=self.axespnt[1].plot(self.inputtime,self.mdptcl,'r^',markersize=3,label='Ensemble')
-        #self.pltpntcl1=self.axespnt[1].plot(self.df['timestamp'],self.df['cl'],'r^',markersize=3,label='Ensemble')
-        # pltpntcl1=axespnt[1].plot(tstpch,stpltclxm1[40*9+19]*Xo*(1-por)*rhop/0.018,'bo',markersize=3,label='Best interval model')
+
         self.axespnt[0].set_xlabel(r'Time (hr)')
         self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
         self.axespnt[0].set_title('Mid point temperature vs time')
@@ -254,9 +251,6 @@ class PhysUnit(InputUnit):
         self.axespnt[1].set_title('Mid point water concentration vs time')
         self.axespnt[0].legend()
         self.axespnt[1].legend()
-        # stlt.header('Plots at the midpoint of the domain')
-        # stlt.pyplot(figpnt)
-        
 
         
         plt.tight_layout()
@@ -313,7 +307,6 @@ class PhysUnit(InputUnit):
         #self.add_widget(self.canvas_widget)
         return self.avg_plots_widget
     
-    # viridis
     def contour_plot(self, plot_type='T', tstind=730, clr="plasma"):
         """
         Create contour plots for temperature or concentration
@@ -463,7 +456,7 @@ class BactUnit(InputUnit):
     def _setup_widgets(self):
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
-        self.D_ref = number_input_format('D_ref (min)', 0.01, 10.0, 0.06, 0.01)        
+        self.D_ref = slider_format('D_ref (min)', 0.01, 10.0, 0.06, 0.01)        
         self.T_ref = slider_format(r'T_ref (C)', 50, 127, 80, 1)
         self.RH_ref = slider_format('RH_ref (%)', 25, 100, 70, 5)       
         self.z_T = slider_format('z_T (C)', 0.30, 20, 12.62, 0.02)
