@@ -167,7 +167,7 @@ class PhysUnit(InputUnit):
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
         
-        self.Tb = slider_format(r'Drying temperature (C)', 37, 127, 82, 1)        
+        self.Tb = slider_format(r'Drying temperature (C)', 40, 75, 60, 1)        
         self.rh = number_input_format('RH (%)', 0.0, 10.0, 1.0, 0.1)      
         self.ht = slider_format('Heat transfer coeff (W/m^2K)', 25, 75, 40, 1)   
         self.th = slider_format('Thickness (cm)', 0.5, 2.5, 1.5, 0.1)        
@@ -317,7 +317,8 @@ class PhysUnit(InputUnit):
         #self.add_widget(self.canvas_widget)
         return self.avg_plots_widget
     
-    def contour_plot(self, plot_type='T', tstind=730):
+    # viridis
+    def contour_plot(self, plot_type='T', tstind=730, clr="plasma"):
         """
         Create contour plots for temperature or concentration
         
@@ -374,13 +375,13 @@ class PhysUnit(InputUnit):
         con = ax[0].contourf(self.meshplotx[valspind]*100, 
                              self.meshploty[valspind]*100, 
                              data[valspind][tstind] + offset, 
-                             cmap='plasma', levels=levels)
+                             cmap="viridis", levels=levels)
         setattr(self, con_attr, con)
         
         dispcon = ax[1].contourf(self.meshplotx[valspind]*100 + self.u1_result[valspind][tstind]*100,
                                  self.meshploty[valspind]*100 + self.u2_result[valspind][tstind]*100,
                                  data[valspind][tstind] + offset,
-                                 cmap='plasma', levels=levels)
+                                 cmap="plasma", levels=levels)
         setattr(self, dispcon_attr, dispcon)
         
         # Match axes limits
@@ -406,10 +407,10 @@ class PhysUnit(InputUnit):
 
     # Then call it like:
     def T_contour_data(self, tstind):
-        return self.contour_plot('T',tstind)
+        return self.contour_plot('T',tstind, clr="plasma")
 
     def cl_contour_data(self, tstind):
-        return self.contour_plot('cl',tstind)
+        return self.contour_plot('cl',tstind, clr="viridis")
  
     def update_plots(self, instance=None):
         
@@ -429,7 +430,7 @@ class PhysUnit(InputUnit):
         # Contour plots 
         
         self.T_contour_data(730)
-        self.cl_contour_data(730)
+        self.cl_contour_data(730) # change to use factor of *0.018/(0.12*1596)
     
     def timed_computation(func):
         """Decorator to time and schedule computations"""
@@ -521,7 +522,7 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
 
         super().__init__(**kwargs)
         
-        self.timestamp = slider_format("Time (s)", 0, 36000, 1200, 600)
+        self.timestamp = slider_format("Time (s)", 0, 36000, 1200, 2360) #
         self.physUnit = None
         
     def get_tstind(self): 
