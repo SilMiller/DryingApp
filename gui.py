@@ -37,6 +37,13 @@ class RightSide(TabbedPanel):
 class ComputeButton(Button): 
     is_loading = BooleanProperty(False)
     input1_valid = BooleanProperty(True)
+    
+class LockBox(Button):
+    def __init__(self, **kwargs): 
+        super().__init__(**kwargs)
+        self.bind.on_press(self.on_lock_button)
+    def on_lock_button(self, instance):
+        self.text = "Reset"
 
 class slider_format(BoxLayout):
     def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, **kwargs):
@@ -49,6 +56,9 @@ class slider_format(BoxLayout):
         self.ids.max_label.text = str(right)
         self.ids.value_label.text = namee + ': ' #+ str(default)
         self.ids.valnow.text = str(default)
+        
+        self.ids.locked1.text = str(default)
+        self.ids.locked2.text = str(default)
     
         
         self.ids.inslider.min = left
@@ -119,6 +129,8 @@ class InputUnit(BoxLayout):
     def on_compute_button(self, instance):
         """Override this in subclasses"""
         pass
+    
+
     
     def dataToPlot(self): # gets replaced in subclasses 
         self.c1 = self.inputSlider.ids.inslider.value
