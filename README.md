@@ -29,14 +29,27 @@ I will also upload my LaTeX files here once we move on to the manuscript.
 	2. class attributes for the values
 	2. class attributes for the values
 	3. (connect them)
-	
-	
-### after 11/7
+
+### by  11/10 - hard deadline
 3. re-write the graphing functions to take an arbitrary number of parameters (while still running them w one)
 4. save the results of multiple tensorflow model runs
 	1. figure out how to do this
 5. graph multiple things on the same graph
 	1. (deal w avg first, then midpt)
+	
+	
+write up bullet points on 
+- descriptoin of tools use
+- go into design choices of UI
+- talk abt what is done to user input to get to the result 
+	- changes in shape, etc. 
+	- normalizaiton
+	- how the tensorflow model works - is it cached? not? does it get loaded every time? 
+	- what is done after predictions
+give information needed to make a narrative
+get in by sunday morning
+
+prioritize getting in the info first
 	
 
 ## Readability issues

@@ -41,7 +41,7 @@ class ComputeButton(Button):
 class LockBox(Button):
     def __init__(self, **kwargs): 
         super().__init__(**kwargs)
-        self.bind.on_press(self.on_lock_button)
+        self.bind(on_press=self.on_lock_button)
     def on_lock_button(self, instance):
         self.text = "Reset"
 
@@ -59,7 +59,8 @@ class slider_format(BoxLayout):
         
         self.ids.locked1.text = str(default)
         self.ids.locked2.text = str(default)
-    
+        
+        self.locked_vals = [3]
         
         self.ids.inslider.min = left
         self.ids.inslider.max = right
@@ -72,6 +73,9 @@ class slider_format(BoxLayout):
     def on_slider_change(self, instance, value):
         self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
         self.ids.valnow.text = str(round(float(self.ids.inslider.value), 1))
+        
+    def vals(self):
+        self.locked_vals = [float(self.ids.locked1.text), float(self.ids.locked2.text), float(self.ids.valnow.text)]
     
 class number_input_format(BoxLayout):
     def __init__(self, namee='Value', min_val=0, max_val=100, default=50, step=1, **kwargs):
@@ -111,9 +115,19 @@ class InputUnit(BoxLayout):
             print(f"Adding widget: {type(widget)} - {widget}")
             self.add_widget(widget)
 
+        self.buttons = BoxLayout(orientation = "horizontal", size_hint_y = None, height = 50)
+        
+        self.lock1, self.lock2 = LockBox(), LockBox()
+        self.buttons.add_widget(self.lock1)
+        self.buttons.add_widget(self.lock2)
+        
+        
         self.compute = ComputeButton()
         self.compute.bind(on_press=self.on_compute_button)
-        self.add_widget(self.compute)
+        self.buttons.add_widget(self.compute)
+        
+        
+        self.add_widget(self.buttons)
         
         # Calculate minimum height after all widgets are added
         self.bind(minimum_height=self.update_height)
@@ -524,6 +538,8 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
         super().__init__(**kwargs)
         
         self.timestamp = slider_format("Time (s)", 0, 36000, self.to_tmstp(730), 600) #
+        
+        
         self.physUnit = None
     
     def to_tstind(self,tmstp): 
@@ -544,6 +560,8 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
         self.ids.graph3_container.add_widget(graph3)
         
         self.ids.graph3_container.add_widget(self.timestamp)
+        self.timestamp.remove_widget(self.timestamp.ids.locked1)
+        self.timestamp.remove_widget(self.timestamp.ids.locked2)
         self.ids.graph4_container.add_widget(graph4)
         self.timestamp.ids.inslider.bind(value=self.on_timestamp_change)
         
@@ -552,7 +570,7 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
         tmstp = int(value)
         # self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         # indexed by 1 for 0 to 200, then by 5 up to 2005, then 2020, then indexed by 20 up to 10020, then 10100, then indexed by 100 
-        tstind = to_tstind(tmstp)
+        tstind = self.to_tstind(tmstp)
         
         print ("\nTimestamp: ", tmstp, "\nIndex: ", tstind)
         if self.physUnit:
