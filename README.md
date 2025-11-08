@@ -14,8 +14,8 @@ I will also upload my LaTeX files here once we move on to the manuscript.
 	- [x] ~~fixed directly ensuing bugs~~
 	
 ### by 11/7 (higher priority than below)
-- [ ] fix midpoint graph to use data from model
-- [ ] fix color scheme issue
+- [x] fix midpoint graph to use data from model
+- [x] fix color scheme issue
 - [ ] rescale cl contours to be the same unit as non-contour
 
 ## To add comparison capabilities: 
