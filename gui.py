@@ -76,6 +76,7 @@ class slider_format(BoxLayout):
         
     def vals(self):
         self.locked_vals = [float(self.ids.locked1.text), float(self.ids.locked2.text), float(self.ids.valnow.text)]
+        return self.locked_vals
     
 class number_input_format(BoxLayout):
     def __init__(self, namee='Value', min_val=0, max_val=100, default=50, step=1, **kwargs):
@@ -225,10 +226,14 @@ class PhysUnit(InputUnit):
             if isinstance(self.entry_widgets[i], slider_format): 
                 
                 self.params[i] = self.entry_widgets[i].ids.inslider.value
+                
+                print(self.entry_widgets[i].vals())
 
                 #print(widg.ids.inslider.value)
             elif isinstance(self.entry_widgets[i], number_input_format): 
                 self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
+                
+            
 
         self.params[0] += 273
         print(self.params)        
