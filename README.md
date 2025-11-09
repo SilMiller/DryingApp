@@ -5,6 +5,42 @@ To run, run from DryingAppGUI. It is dependent on genericBigelow for bacterial k
 
 I will also upload my LaTeX files here once we move on to the manuscript. 
 
+# BULLET POINTS ABOUT DESIGN CHOICES:
+- Uses python
+	 - Kivy for GUI
+	 - both matplotlib and matplotlib.pyplot for plots
+	 - numpy for a good deal of the numerical calculations
+- We chose Kivy bc we were originally going to do this on a phone	
+	- Between Kivy, Beeware and Flet, Kivy had better matplotlib support than Beeware or Flet, and even though Flet would have made for a more cross-platform and web-native app, it would have significantly added to the size of the phone .apk files
+- Design choices: 
+	- It was pretty important to me that all user-inputted parameters be on the same page, so that the user can easily see all of the information that the app expects
+	- We used sliders rather than text boxes to (at least temporarily) avoid having to do data validation
+	- The graphs are on separate tabs for readability and clarity as to what they're looking at
+	- Graphs and input parameters are visible simultaneously so that the user can most easily see changes as they modify parameters
+	- There are multiple compute buttons so that the user is not attempting to compute/graph data related to inputs they haven't yet modified
+- In terms of functionality: 
+	- each computational module and the widgets for its input paramters are handled separately - physics is separate from bacterial kinetics and quality
+	- Once the physics unit is computed, the user may compute/graph the other units
+	- Each computational unit instantiates and modifies the graphs on the right side of the app. 
+		- As a result, in order for all elements to be present on startup, predictions are done and graphs are made with the default values as the program is started. 
+	- The tensorflow model, and all other app resources, are loaded once on startup. A prediction is done based on the current values of the sliders, as well as any saved values appearing as labels, when the user clicks compute
+		- To avoid having the user repeatedly click the compute button once a computation has started (particularly on slow computers), the compute button is disabled for the duration of the computation
+		- On my computer (Thinkpad P16s Gen 2 with AMD), startup takes around 6-7s and each prediction takes 1-2 seconds
+	- matplotlib.pyplot graphs are lazily reloaded to the extent possible - the canvas widget with the graph only redraws the absolute minimum that needs to be redrawn
+	- matplotlib graphs (right now, only the contour plots and their temperature/cl bars) are entirely cleared and redrawn every time that compute is clicked
+	- The contour graphs are equipped with a (Kivy) slider for the timestamp that the graph is displaying. Changes in this do not fully reload the contour graphs
+- Data processing (for each set of inputs): 
+	- a 1221 by 3 array is made of the timestamps, the sine of the timestamps, and the square of the sine of the timestamps. 
+	- a 1221 by 5 array is made by repeating the values of the user's input 
+	- these are combined to make a 1221 by 8 array
+	- (... please elaborate more here)
+	- predictions come out in the form of a 1 x 1221 x 30 x 60 array (where 1 is the number of input sets being calculated at a time - up to three can be done at the same time)
+	- midpoint value is plotted just as that particular row of the array
+	- average values are calculated by np.simpson integrating over the entire spatial area
+	
+
+
+
 # TO DO: 
 
 ## Graphs 
