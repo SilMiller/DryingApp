@@ -284,19 +284,12 @@ class WeightedCombinedLoss(tf.keras.losses.Loss):
                 self.mse_weight * self.mse(y_true, y_pred))
 
 
+
+
 class PhysModel:
-    """
-    A class that loads all models and scalers once during initialization,
-    then provides methods to compute predictions efficiently.
-    """
 
     def __init__(self, custom_objects=None):
-        """
-        Initialize and load all models, scalers, and normalization parameters.
-        
-        Args:
-            custom_objects: Dictionary of custom objects for model loading
-        """
+    
         print("Loading models and scalers...")
         
         # Set default custom objects if not provided
@@ -312,6 +305,7 @@ class PhysModel:
         
         # Load scalers
         self.scalerNDin = joblib.load('ScalerNDin.pckl')
+        
         self.scalerNDintnorm = joblib.load('ScalerNDintnorm.pckl')
         
         # Load min-max normalization parameters
@@ -374,17 +368,26 @@ class PhysModel:
                 print(iind)
                 
         return inputraw_lstm
+        
+    def input_array_sets(self,inputraw, inputtime):
+  
+        inputraw = inputraw.reshape(-1,5)
+        inputraw.shape
+     
+        inputtimesq=inputtime**2
+        inputtimesine=np.sin(inputtime)
+        inputraw_lstm = np.empty([inputraw.shape[0], 1221, 8])
+
+        for iind in range(inputraw.shape[0]):
+            inputraw_lstmtemp=np.repeat(inputraw[iind:iind+1,:],1221,axis=0)
+            inputraw_lstm[iind]=np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp,inputtime),axis=1),inputtimesq),axis=1),inputtimesine),axis=-1)
+            if iind%50==0:
+                print(iind)
+                
+        return inputraw_lstm
     
     def u_data(self, inputraw_lstm):
-        """
-        Predict displacement data (u1 and u2).
-        
-        Args:
-            inputraw_lstm: Input array for displacement prediction
-            
-        Returns:
-            tuple: (u1transtil_dec, u2transtil_dec) displacement arrays
-        """
+
         # Scale input
         inputraw_lstmtest_sc = self.scalerNDin.transform(inputraw_lstm)
         
@@ -399,10 +402,10 @@ class PhysModel:
         )
         
         # Decode
-        u1transtil_dec = np.empty([1, 1221, 30, 60])
-        u2transtil_dec = np.empty([1, 1221, 30, 60])
+        u1transtil_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60])
+        u2transtil_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60])
         
-        for decind in range(1):
+        for decind in range(inputraw_lstm.shape[0]):
             utranstil_dectmp = self.dec64.predict(Ztest_transdisptil[decind], verbose=0)
             u1transtil_dec[decind] = np.where(
                 utranstil_dectmp[:, :, :, 0] >= 0,
@@ -420,15 +423,7 @@ class PhysModel:
         return u1transtil_dec, u2transtil_dec
     
     def enc_cl_T_prediction(self, inputraw_lstm):
-        """
-        Encode input for temperature and cooling predictions.
-        
-        Args:
-            inputraw_lstm: Input array
-            
-        Returns:
-            Encoded latent space array
-        """
+
         # Transform input with time normalization
         inputraw_lstm_tnorm = np.concatenate([
             inputraw_lstm[:, :, :6],
@@ -447,16 +442,7 @@ class PhysModel:
         return Ztest_transcombmulthtil_padded_mmsc
     
     def T_data(self, Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm):
-        """
-        Predict temperature data.
-        
-        Args:
-            Ztest_transcombmulthtil_padded_mmsc: Encoded latent space
-            inputraw_lstm: Original input array
-            
-        Returns:
-            Temperature prediction array
-        """
+
         # Extract and denormalize temperature latent space
         Ztest_transmulthTtil_padded = (
             Ztest_transcombmulthtil_padded_mmsc[:, :, :64] * 
@@ -466,10 +452,10 @@ class PhysModel:
         )
         
         # Decode
-        transmulthTtil_padded_dec = np.empty([1, 1221, 30, 60])
+        transmulthTtil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60]) 
         
         print(inputraw_lstm)
-        for tstind in range(1):
+        for tstind in range(inputraw_lstm.shape[0]):
             transmulthTtil_padded_dec[tstind] = (
                 np.squeeze(
                     self.AET64_decoder_padded.predict(Ztest_transmulthTtil_padded[tstind]),
@@ -478,19 +464,12 @@ class PhysModel:
             )
         
         print("predicted results - temp", transmulthTtil_padded_dec)
+        
+        
         return transmulthTtil_padded_dec
     
     def cl_data(self, Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm):
-        """
-        Predict cooling data.
-        
-        Args:
-            Ztest_transcombmulthtil_padded_mmsc: Encoded latent space
-            inputraw_lstm: Original input array
-            
-        Returns:
-            Cooling prediction array
-        """
+
         # Extract and denormalize cooling latent space
         Ztest_transmulthcltil_padded = (
             Ztest_transcombmulthtil_padded_mmsc[:, :, 64:] * 
@@ -500,9 +479,9 @@ class PhysModel:
         )
         
         # Decode
-        transmulthcltil_padded_dec = np.empty([1, 1221, 30, 60])
+        transmulthcltil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60])
         
-        for tstind in range(1):
+        for tstind in range(inputraw_lstm.shape[0]):
             transmulthcltil_padded_dec[tstind] = (
                 np.squeeze(
                     self.AEcl64_decoder_padded.predict(Ztest_transmulthcltil_padded[tstind]),
@@ -520,8 +499,17 @@ def main():
     predictor = PhysModel()
     
     # Prepare input
-    T, RH, hT, h, w = 333, 10, 60, 1.5, 3
-    inputraw = np.array([T, RH, hT, h, w])
+    #T, RH, hT, h, w = 333, 10, 60, 1.5, 3
+    
+    T, RH, hT, h, w = [333,313,343], [1,10,5], [60,30,75], [1.5,1.5,1.5], [3,3,3]
+    
+    
+    inputraw = np.array([T[0], RH[0], hT[0], h[0], w[0]])
+    
+    #inputrawsets = np.empty([5,3])
+    inputrawsets = np.array([T, RH, hT, h, w])
+    inputrawsets = inputrawsets.reshape(5,3)
+    
     inputtime = np.array(
         list(range(0, 201)) + 
         list(range(205, 2005, 5)) + 
@@ -529,16 +517,21 @@ def main():
         list(range(10100, 36100, 100))
     ).reshape(1221, -1)
     
-    inputraw_lstm = predictor.input_array(inputraw, inputtime)
+    #inputraw_lstm = predictor.input_array(inputraw, inputtime)
+    
+    #inputraw_lstm = predictor.input_array_sets(inputraw, inputtime)
+    inputraw_lstm = predictor.input_array_sets(inputrawsets, inputtime)
     
     # Now you can call predictions multiple times without reloading models
     
     # predictions
     u1_result, u2_result = predictor.u_data(inputraw_lstm)    
+    print("u1 shape: ",u1_result.shape)
     
     Ztest_transcombmulthtil_padded_mmsc = predictor.enc_cl_T_prediction(inputraw_lstm)
 
-    transmulthTtil_padded_dec = predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm)    
+    transmulthTtil_padded_dec = predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm)   
+    print("predicted results - temp", transmulthTtil_padded_dec[2])
     transmulthcltil_padded_dec = predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm)    
 
  
