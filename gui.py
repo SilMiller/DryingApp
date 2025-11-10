@@ -238,13 +238,34 @@ class PhysUnit(InputUnit):
         self.params[0] += 273
         print(self.params)        
         return self.params
+        
+    def process_multi_data(self):
+
+        # inputraw=np.array([T,RH,hT,h,w])
+        self.param_sets = np.empty([5,3])
+        for i in range(5):
+            if isinstance(self.entry_widgets[i], slider_format): 
+                
+                self.param_sets[i] = self.entry_widgets[i].vals()
+                
+                print(self.entry_widgets[i].vals())
+
+                #print(widg.ids.inslider.value)
+                           
+            
+
+        self.param_sets[0] += 273
+        print(self.param_sets)        
+        return self.param_sets
     
     def predict_T_cl(self):
         
         self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         self.params = self.process_data()
+        self.param_sets = self.process_multi_data()
+        
                
-        self.inputraw_lstm = self.predictor.input_array(self.params, self.inputtime)
+        self.inputraw_lstm = self.predictor.input_array_sets(self.param_sets, self.inputtime)
     
         Ztest_transcombmulthtil_padded_mmsc = self.predictor.enc_cl_T_prediction(self.inputraw_lstm)
         

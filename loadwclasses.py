@@ -355,7 +355,7 @@ class PhysModel:
     def input_array(self,inputraw, inputtime):
   
         inputraw = inputraw.reshape(1,5)
-        inputraw.shape
+        print("new inputraw shape: ", inputraw.shape)
      
         inputtimesq=inputtime**2
         inputtimesine=np.sin(inputtime)
@@ -370,21 +370,39 @@ class PhysModel:
         return inputraw_lstm
         
     def input_array_sets(self,inputraw, inputtime):
-  
-        inputraw = inputraw.reshape(-1,5)
-        inputraw.shape
+        
+        inputraw = inputraw.T  # Transpose to get (3,5) shape
+        print("new inputraw shape: ", inputraw.shape)
      
-        inputtimesq=inputtime**2
-        inputtimesine=np.sin(inputtime)
-        inputraw_lstm = np.empty([inputraw.shape[0], 1221, 8])
-
-        for iind in range(inputraw.shape[0]):
-            inputraw_lstmtemp=np.repeat(inputraw[iind:iind+1,:],1221,axis=0)
-            inputraw_lstm[iind]=np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp,inputtime),axis=1),inputtimesq),axis=1),inputtimesine),axis=-1)
-            if iind%50==0:
+        inputtimesq = inputtime**2
+        inputtimesine = np.sin(inputtime)
+        inputraw_lstm = np.empty([3, 1221, 8])
+        
+        for iind in range(3):  # Changed from range(1) to range(3)
+            inputraw_lstmtemp = np.repeat(inputraw[iind:iind+1, :], 1221, axis=0)
+            inputraw_lstm[iind] = np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp, inputtime), axis=1), inputtimesq), axis=1), inputtimesine), axis=-1)
+            if iind % 50 == 0:
                 print(iind)
-                
+        
         return inputraw_lstm
+  
+        # inputraw = inputraw.reshape(-1,5)
+        # print("new inputraw shape: ", inputraw.shape)
+        # inputraw.shape
+     
+        # inputtimesq=inputtime**2
+        # inputtimesine=np.sin(inputtime)
+        
+        
+        # inputraw_lstm = np.empty([inputraw.shape[0], 1221, 8])
+
+        # for iind in range(inputraw.shape[1]):
+            # inputraw_lstmtemp=np.repeat(inputraw[iind:iind+1,:],1221,axis=0)
+            # inputraw_lstm[iind]=np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp,inputtime),axis=1),inputtimesq),axis=1),inputtimesine),axis=-1)
+            # if iind%50==0:
+                # print(iind)
+                
+        # return inputraw_lstm
     
     def u_data(self, inputraw_lstm):
 
