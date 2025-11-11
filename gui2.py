@@ -591,6 +591,8 @@ class PhysUnit(InputUnit):
 
     
 class BactUnit(InputUnit):        
+
+    
     def _setup_widgets(self):
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
@@ -602,8 +604,161 @@ class BactUnit(InputUnit):
         
         self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH]
         
+        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+        
+        self.phys_unit = None
+        self.params = [0.06, 80, 70, 12.62, 22.6]
+        
+    def get_aw(self): 
+        self.Tdat_repack = self.phys_unit.transmulthTtil_padded_dec[:,:,14, 0] 
+        self.cldat_repack = self.phys_unit.transmulthcltil_padded_dec[:,:,14, 0] 
+        
+        
+        
+        self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
+        
+        x=1
+    
+    def process_data(self):
+        # Process bacterial inactivation parameters
+        # Order: D_ref, T_ref, RH_ref, z_T, z_RH
+        self.params = np.empty(5)
+        
+        for i in range(5):
+            if isinstance(self.entry_widgets[i], slider_format): 
+                self.params[i] = self.entry_widgets[i].all_vals()[2]
+                print(self.entry_widgets[i].all_vals())
+            elif isinstance(self.entry_widgets[i], number_input_format): 
+                self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
+        
+        # Convert T_ref from Celsius to Kelvin (index 1)
+        self.params[1] += 273.15
+        
+        print(f"Bacterial params: D_ref={self.params[0]}, T_ref={self.params[1]}K, RH_ref={self.params[2]}, z_T={self.params[3]}, z_RH={self.params[4]}")
+        
+        return self.params
+    
+    def bigelow_data(self):
+        # Use parameters from sliders
+        Dref = self.params[0] * 60  # Convert D_ref from minutes to seconds
+        Tref = self.params[1] #- 273.15  # Convert from Kelvin back to Celsius for calculation
+        Zref = self.params[2]  # RH_ref (%)
+        Z_T = self.params[3]  # z_T (C)
+        Z_RH = self.params[4]  # z_RH (%)
+
+        case = 0
+        self.y_deactivation = 10**((self.Tdat_repack[case] - 273.15 - Tref) / Z_T * (self.awdat_repack[case] * 100 - Zref) / Z_RH)
+        
+        self.log_red_0 = scipy.integrate.cumulative_trapezoid(
+            self.y_deactivation, 
+            self.inputtime[:, 0], 
+            axis=0, 
+            initial=0
+        ) / Dref
+    
+    # def bigelow_data(self):
+        # Tref,Zref,Dref=70,80,0.6*60
+        # Z_T,Z_RH=12.62,22.6
+
+        # case=0
+        # self.y_deactivation=10**((self.Tdat_repack[case]-Tref-273.15)/Z_T*(self.awdat_repack[case]*100-Zref)/Z_RH)
+        
+        # self.log_red_0=scipy.integrate.cumulative_trapezoid(self.y_deactivation,self.inputtime[:,0],axis=0,initial=0)/Dref
+        
+        
+    
+    def arrhenius_data(self):
+        k_0=3.31e48/60
+        Ea=311.9e3
+        beta=7.3
+        awref=0.8
+        
+        case =0
+        self.k_arr=k_0*np.exp(Ea/8.314/self.Tdat_repack[case])*beta*(self.awdat_repack[case]-awref)
+        self.log_red_arr=1/np.log(10)*scipy.integrate.cumulative_trapezoid(self.k_arr,self.inputtime[:,0],axis=0,initial=0) # to be plotted the same way as mdpt temp
+        
+    def predrawn_plots(self):
+        
+        print("=== Starting predrawn_plots ===")
+    
+        self.bigelow_data()
+        print("bigelow_data completed")
+        
+        self.arrhenius_data()
+        print("arrhenius_data completed")
+        
+        self.figpnt, self.axespnt = plt.subplots(nrows=1, ncols=2, figsize=(12, 5))
+        print(f"Figure created: {self.figpnt}")
+        print(f"Axes created: {self.axespnt}")
+
+        
+        colors = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        labels = ['Case 1', 'Case 2', 'Case 3']
+        
+        # Initialize lists to store all plot objects
+        self.pntpltbl = []
+        self.pntpltar = []
+        
+        # for i in range(self.inputraw_lstm.shape[0]):
+        for i in range(1):
+            
+            print(f"Plotting data for case {i}")
+            print(f"inputtime shape: {self.inputtime.shape}")
+            print(f"log_red_0 shape: {self.log_red_0.shape}")
+            print(f"log_red_arr shape: {self.log_red_arr.shape}")
+            # plot() returns a list, so we append the first element [0]
+            self.blpnt = self.axespnt[0].plot(self.inputtime, self.log_red_0, 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            self.arpnt = self.axespnt[1].plot(self.inputtime, self.log_red_arr,
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            
+            self.pntpltbl.append(self.blpnt[0])  # Append the Line2D object
+            self.pntpltar.append(self.arpnt[0])
+    
+    
+        self.axespnt[0].set_title('Bigelow Model')
+        self.axespnt[1].set_title('Arrhenius Model')
+    
+    
+        plt.tight_layout()
+        
+        # Create canvas and add to widget
+        self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figpnt)
+        #self.add_widget(self.canvas_widget)
+        
+        print(f"Canvas created: {self.midpoint_plots_widget}")
+        print(f"Canvas size: {self.midpoint_plots_widget.size}")
+        
+        return self.midpoint_plots_widget
+    
+    
     def update_plots(self, instance=None):
         
+        for i in range(len(self.pntpltbl)):
+            self.pntpltbl[i].set_data(self.inputtime, self.log_red_0)
+            self.pntpltar[i].set_data(self.inputtime, self.log_red_arr)
+    
+            # self.avpltT[i].set_data(self.inputtime,self.transmulthTtil_padded_avg[i])
+            # self.avpltcl[i].set_data(self.inputtime,self.transmulthMtil_padded_avg[i])
+    
+    
+    
+        # self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
+        # self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
+                       
+        # Recalculate limits and update views for all axes
+        for ax in [self.axespnt[0], self.axespnt[1]]:
+            ax.relim()
+            ax.autoscale_view()
+        
+        # Single draw call for the entire figure
+        #self.avg_plots_widget.draw()
+        self.midpoint_plots_widget.draw()
+        
+   
         # Avg plots
 
         # self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg)
@@ -633,9 +788,11 @@ class BactUnit(InputUnit):
         
         
         # self.update_plots(instance)
-        
-        
-        x=2
+        self.process_data()
+        self.bigelow_data()
+        self.arrhenius_data()
+                
+        self.update_plots(instance)
      
 class ScalableLeftSide(ScrollView):
     def __init__(self, **kwargs):
@@ -674,10 +831,20 @@ class GraphTab(TabbedPanelItem):
 
         super().__init__(**kwargs)
     
-    def add_graph(self, graph):
+    def add_graphs(self, graph):
         """Call this method to add a graph after construction"""
-        graph.size_hint = (1, 1)
-        self.ids.graph_container.add_widget(graph)        
+        print(f"=== add_graphs called ===")
+        print(f"Graph widget: {graph}")
+        print(f"Graph type: {type(graph)}")
+        print(f"graph_container: {self.ids.graph_container}")
+        
+        #graph.size_hint = (1, 1)
+        graph.size_hint = (1, None) 
+        graph.height = 500  
+        self.ids.graph_container.add_widget(graph)
+        
+        print(f"Children in graph_container: {self.ids.graph_container.children}")
+        print(f"Number of children: {len(self.ids.graph_container.children)}")
        
 class PhysTab(GraphTab): # instantiated automatically when RightSide is created
     def __init__(self, name=None, **kwargs):
@@ -730,6 +897,8 @@ class DryingGuiApp(ky.App):
                
         left = ScalableLeftSide()
         phys = left.ids.entry
+        bact = left.ids.bact_entry
+        
         phys.preload_files()
         phys.predict_T_cl()
         phys.predict_u1_u2()
@@ -747,6 +916,19 @@ class DryingGuiApp(ky.App):
         # now there's a timestamp slider
        
         # tabs.ids.physics.timestamp.bind(value=on_slider_change(tabs.ids.physics.get_tstind()))
+        bact.phys_unit = phys
+        bact.get_aw()
+        
+        print("=== About to create bacterial plot ===")
+        graph5 = bact.predrawn_plots()
+        print(f"graph5 returned: {graph5}")
+
+        print("=== About to add graph to bacterial tab ===")
+        tabs.ids.bacterial.add_graphs(graph5)
+        print("=== Graph added ===")
+        
+        
+
 
         layout = BoxLayout(orientation='horizontal', padding=20, spacing=20)
         layout.add_widget(left)
