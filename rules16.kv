@@ -23,6 +23,7 @@
     size_hint_x: 0.15
     height: 60  # Fixed minimum height
     # disabled: root.is_loading #or not root.input1_valid
+    opacity: 0
 
 <number_input_format>:
     orientation: 'horizontal'
@@ -55,19 +56,23 @@
         id: valnow
         size_hint: 0.05, 1
         font_size: '15sp'
-        color: '#33b3e3'
-        bold: True
+        color: '#33b3e3' if root.active_label == 'valnow' else '#ffffff'
+        bold: root.active_label == 'valnow'
         
     Label: 
         id: locked1
         size_hint: 0.05, 1
         font_size: '15sp'
-        
+        color: '#33b3e3' if root.active_label == 'locked1' else '#ffffff'
+        bold: root.active_label == 'locked1'
         
     Label: 
         id: locked2
         size_hint: 0.05, 1
         font_size: '15sp'
+        color: '#33b3e3' if root.active_label == 'locked2' else '#ffffff'
+        bold: root.active_label == 'locked2'
+        
     
     Label:
         id: min_label
@@ -81,14 +86,14 @@
         id: max_label
         size_hint: 0.05, 1
 
-<radio_box_format>:
+<RadioBoxFormat>:
     orientation: 'horizontal'
     size_hint_y: None
     height: 80  # Minimum height set
     
     Label:
         id: shape_label
-        text: 'Shape of the specimen'
+        text: 'Which case?'
         size_hint_y: None
         height: 30
     
@@ -100,18 +105,21 @@
         ToggleButton:
             id: shape_cuboid
             text: 'Case 1'
-            group: 'shape'
+            group: 'cases'
             state: 'down'
+            on_press: root.on_case_selected(self)
         
         ToggleButton:
             id: shape_cylinder
             text: 'Case 2'
-            group: 'shape'
+            group: 'cases'
+            on_press: root.on_case_selected(self)
             
         ToggleButton:
             id: shape_cylinder
             text: 'Case 3'
-            group: 'shape'
+            group: 'cases'
+            on_press: root.on_case_selected(self)
 
 <WarningBox>:
     orientation: 'horizontal'

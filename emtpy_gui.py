@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 from kivy_garden.matplotlib import FigureCanvasKivyAgg
 import numpy as np
 from kivy.properties import BooleanProperty
+from kivy.properties import StringProperty
 import numpy as np
 from numpy.random import default_rng
 
@@ -46,10 +47,14 @@ class LockBox(Button):
         self.text = "Reset"
     
 class slider_format(BoxLayout):
-    def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, **kwargs):
+    active_label = StringProperty('valnow')
+    
+    def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, radio_box=None, **kwargs):
         super().__init__(**kwargs)
         
         self.namee = namee
+        
+        self.radio_box = radio_box
         
         # Set parameter-dependent properties after .kv has created the widgets
         self.ids.min_label.text = str(left)
@@ -69,10 +74,51 @@ class slider_format(BoxLayout):
         
         # Bind the slider change event
         self.ids.inslider.bind(value=self.on_slider_change)
+
+    def set_radio_box(self, radio_box):
+        """Set the radio box reference and bind to case changes"""
+        self.radio_box = radio_box
+        # Bind to radio box changes to update the active label
+        if self.radio_box:
+            # Bind to each toggle button in the radio box
+            for child in self.radio_box.ids.radio_layout.children:
+                child.bind(state=self.on_radio_change)
     
+    def on_radio_change(self, instance, value):
+        """Called when radio box selection changes"""
+        if value == 'down':  # Only respond when button is pressed
+            selected_case = self.radio_box.get_selected_case()
+            
+            if selected_case == 'Case 1':
+                self.active_label = 'valnow'
+            elif selected_case == 'Case 2':
+                self.active_label = 'locked1'
+            elif selected_case == 'Case 3':
+                self.active_label = 'locked2'
+
     def on_slider_change(self, instance, value):
         self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
-        self.ids.valnow.text = str(round(float(self.ids.inslider.value), 1))
+        rounded_value = str(round(float(self.ids.inslider.value), 1))
+        
+        # Determine which case is active and update accordingly
+        if self.radio_box:
+            selected_case = self.radio_box.get_selected_case()
+            
+            if selected_case == 'Case 1':
+                self.ids.valnow.text = rounded_value
+                #self.active_label = 'valnow'
+            elif selected_case == 'Case 2':
+                self.ids.locked1.text = rounded_value
+                #self.active_label = 'locked1'
+            elif selected_case == 'Case 3':
+                self.ids.locked2.text = rounded_value
+               # self.active_label = 'locked2'
+        else:
+            # Default behavior if no radio box is connected
+            self.ids.valnow.text = rounded_value
+    
+        
+        
         
     def all_vals(self):
         self.locked_vals = [float(self.ids.valnow.text), float(self.ids.locked1.text), float(self.ids.locked2.text)]
@@ -91,9 +137,17 @@ class number_input_format(BoxLayout):
         self.ids.name_label.text = namee + ':'
         self.ids.text_input.text = str(default)
 
-class radio_box_format(BoxLayout):
-    pass
-
+class RadioBoxFormat(BoxLayout):
+    def on_case_selected(self, button):
+        """Called when any case button is pressed"""
+        print(f"Active case: {button.text}")
+    
+    def get_selected_case(self):
+        """Returns the currently selected case"""
+        for child in self.ids.radio_layout.children:
+            if child.state == 'down':
+                return child.text
+        return None
 
 class InputUnit(BoxLayout):
     def __init__(self, **kwargs):
@@ -102,6 +156,8 @@ class InputUnit(BoxLayout):
         
         self.inputSlider = slider_format()
         self.add_widget(self.inputSlider)
+        self.options = RadioBoxFormat()
+        
         
         # Setup widgets (to be overridden by subclasses)
         self._setup_widgets()
@@ -128,7 +184,7 @@ class InputUnit(BoxLayout):
         
         self.add_widget(self.buttons)
         
-        self.options = radio_box_format()
+        
         self.add_widget(self.options)
         # Calculate minimum height after all widgets are added
         self.bind(minimum_height=self.update_height)
@@ -213,7 +269,10 @@ class PhysUnit(InputUnit):
         self.entry_widgets = [self.Tb, self.rh, self.ht, self.th, self.wi]
         
         for i, widget in enumerate(self.entry_widgets):
-            print(f"entry_widgets[{i}]: {type(widget)} - {widget}")        
+            print(f"entry_widgets[{i}]: {type(widget)} - {widget}")  
+            self.entry_widgets[i].set_radio_box(self.options)
+
+         
     
     def on_compute_button(self, instance):
         # Your computation logic here

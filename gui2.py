@@ -607,7 +607,7 @@ class BactUnit(InputUnit):
         self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         
         self.phys_unit = None
-        self.params = [0.06, 80, 70, 12.62, 22.6]
+        self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
         self.Tdat_repack = self.phys_unit.transmulthTtil_padded_dec[:,:,14, 0] 
@@ -616,8 +616,8 @@ class BactUnit(InputUnit):
         
         
         self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
+        print("water activity: ", self.awdat_repack)
         
-        x=1
     
     def process_data(self):
         # Process bacterial inactivation parameters
@@ -655,6 +655,9 @@ class BactUnit(InputUnit):
             axis=0, 
             initial=0
         ) / Dref
+        
+        print("y_deactivation: ", self.y_deactivation)
+        print("log_red_0: ", self.log_red_0)
     
     # def bigelow_data(self):
         # Tref,Zref,Dref=70,80,0.6*60
@@ -676,6 +679,8 @@ class BactUnit(InputUnit):
         case =0
         self.k_arr=k_0*np.exp(Ea/8.314/self.Tdat_repack[case])*beta*(self.awdat_repack[case]-awref)
         self.log_red_arr=1/np.log(10)*scipy.integrate.cumulative_trapezoid(self.k_arr,self.inputtime[:,0],axis=0,initial=0) # to be plotted the same way as mdpt temp
+        
+        print("log_red_arr: ", self.log_red_arr)
         
     def predrawn_plots(self):
         
@@ -789,6 +794,7 @@ class BactUnit(InputUnit):
         
         # self.update_plots(instance)
         self.process_data()
+        self.get_aw()
         self.bigelow_data()
         self.arrhenius_data()
                 
