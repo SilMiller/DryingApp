@@ -278,7 +278,7 @@ class PhysUnit(InputUnit):
         self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
         self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
 
-
+        
         
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)
@@ -297,9 +297,9 @@ class PhysUnit(InputUnit):
         
         self.figpnt,self.axespnt=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
-        # colors = ['r', 'b', 'g']
-        # markers = ['^', 'o', 's']
-        # labels = ['Set 1', 'Set 2', 'Set 3']
+        colors = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        labels = ['Set 1', 'Set 2', 'Set 3']
         
         
         
@@ -489,10 +489,13 @@ class PhysUnit(InputUnit):
  
     def update_plots(self, instance=None):
         
+        self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg-273)
+        self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
+        
         # Avg plots
 
-        self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg)
-        self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
+        self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
+        self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
                        
         # Recalculate limits and update views for all axes
         for ax in [self.axesav[0], self.axesav[1], self.axespnt[0], self.axespnt[1]]:
@@ -500,7 +503,8 @@ class PhysUnit(InputUnit):
             ax.autoscale_view()
         
         # Single draw call for the entire figure
-        self.avg_plots_widget.draw_idle()
+        self.avg_plots_widget.draw()
+        self.midpoint_plots_widget.draw()
         
         # Contour plots 
         
@@ -549,6 +553,41 @@ class BactUnit(InputUnit):
         self.z_RH = slider_format('z_RH (%)', 5, 100, 22.6, 0.2)
         
         self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH]
+        
+    def update_plots(self, instance=None):
+        
+        # Avg plots
+
+        # self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg)
+        # self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
+                       
+        # # Recalculate limits and update views for all axes
+        # for ax in [self.axesav[0], self.axesav[1], self.axespnt[0], self.axespnt[1]]:
+            # ax.relim()
+            # ax.autoscale_view()
+        
+        # # Single draw call for the entire figure
+        # self.avg_plots_widget.draw_idle()
+        
+        # # Contour plots 
+        
+        # self.T_contour_data(730)
+        # self.cl_contour_data(730) # change to use factor of *0.018/(0.12*1596)
+        
+        x=1
+    
+    def on_compute_button(self, instance):
+        #global runnable = false 
+        #self.compute.is_loading = True
+        
+        # self.predict_T_cl() #updates the prediction results
+        # self.avg_data() #updates the data that needs to be plotted
+        
+        
+        # self.update_plots(instance)
+        
+        
+        x=2
      
 class ScalableLeftSide(ScrollView):
     def __init__(self, **kwargs):

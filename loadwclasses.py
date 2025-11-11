@@ -478,7 +478,7 @@ class PhysModel:
                 np.squeeze(
                     self.AET64_decoder_padded.predict(Ztest_transmulthTtil_padded[tstind]),
                     axis=-1
-                )[:, 6:, 12:] * (inputraw_lstm[0, 0, 0] - 290) + 290
+                )[:, 6:, 12:] * (inputraw_lstm[tstind, 0, 0] - 290) + 290
             )
         
         print("predicted results - temp", transmulthTtil_padded_dec)
