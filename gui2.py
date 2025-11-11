@@ -362,17 +362,17 @@ class PhysUnit(InputUnit):
 
         
     def avg_data(self): 
-        self.meshplotx,self.meshploty=np.empty([1,30,60]),np.empty([1,30,60])
-        for mshind in range(1):
+        self.meshplotx,self.meshploty=np.empty([self.inputraw_lstm.shape[0],30,60]),np.empty([self.inputraw_lstm.shape[0],30,60])
+        for mshind in range(self.inputraw_lstm.shape[0]):
             linsptrialy=np.linspace(0,self.inputraw_lstm[(mshind),0,3]/100,30)
             linsptrialx=np.linspace(0,self.inputraw_lstm[(mshind),0,4]/200,60)
             self.meshplotx[mshind],self.meshploty[mshind]=np.meshgrid(linsptrialx,linsptrialy)
         
         
-        self.transmulthTtil_padded_avg,self.transmulthMtil_padded_avg=np.empty([1,1221]),np.empty([1,1221])
+        self.transmulthTtil_padded_avg,self.transmulthMtil_padded_avg=np.empty([self.inputraw_lstm.shape[0],1221]),np.empty([self.inputraw_lstm.shape[0],1221])
         
  
-        for csind in range(1):
+        for csind in range(self.inputraw_lstm.shape[0]):
             area=scipy.integrate.simpson(scipy.integrate.simpson(np.ones_like(self.meshplotx[csind]), self.meshploty[csind], axis=0), self.meshplotx[csind,0], axis=0)
             for tind in range(1221):
      
@@ -385,17 +385,41 @@ class PhysUnit(InputUnit):
     def avg_plots(self):
 
         
-        self.transmulthTtil_padded_avg = self.transmulthTtil_padded_avg.reshape(1221)
-        self.transmulthMtil_padded_avg = self.transmulthMtil_padded_avg.reshape(1221)
+        # self.transmulthTtil_padded_avg = self.transmulthTtil_padded_avg.reshape(1221)
+        # self.transmulthMtil_padded_avg = self.transmulthMtil_padded_avg.reshape(1221)
         
         self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
         
+        
+        
         self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
-        self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
+        
+        colors = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        labels = ['Case 1', 'Case 2', 'Case 3']
+        
+        # Initialize lists to store all plot objects
+        self.avpltT = []
+        self.avpltcl = []
+        
+        for i in range(self.inputraw_lstm.shape[0]):
+            # plot() returns a list, so we append the first element [0]
+            pltT = self.axesav[0].plot(self.inputtime, self.transmulthTtil_padded_avg[i], 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            pltcl = self.axesav[1].plot(self.inputtime, self.transmulthMtil_padded_avg[i], 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            
+            self.avpltT.append(pltT[0])  # Append the Line2D object
+            self.avpltcl.append(pltcl[0])
+        
+        
+        #self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
         self.axesav[0].set_xlabel(r'Time(hr)')
         self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
         self.axesav[0].set_title('Average temperature vs time')
-        self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
+        #self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
         self.axesav[1].set_xlabel(r'Time(hr)')
         self.axesav[1].set_ylabel(r'Moisture content (db)')
         self.axesav[1].set_title('Moisture content(db) vs time')
@@ -503,15 +527,20 @@ class PhysUnit(InputUnit):
  
     def update_plots(self, instance=None):
         
-        self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg-273)
-        self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
+        # self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg-273)
+        # self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
         
         # Avg plots
 
         # Update all midpoint plots
         for i in range(len(self.pntpltT)):
             self.pntpltT[i].set_data(self.inputtime, self.transmulthTtil_padded_dec[i,:,14, 0]-273)
-            self.pntpltcl[i].set_data(self.inputtime, self.transmulthcltil_padded_dec[i,:,14, 0]-273)
+            self.pntpltcl[i].set_data(self.inputtime, self.transmulthcltil_padded_dec[i,:,14, 0])
+    
+            self.avpltT[i].set_data(self.inputtime,self.transmulthTtil_padded_avg[i])
+            self.avpltcl[i].set_data(self.inputtime,self.transmulthMtil_padded_avg[i])
+    
+    
     
         # self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
         # self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
