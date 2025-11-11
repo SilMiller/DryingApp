@@ -124,8 +124,12 @@ class InputUnit(BoxLayout):
         self.buttons.add_widget(self.compute)
         
         
+      
+        
         self.add_widget(self.buttons)
         
+        self.options = radio_box_format()
+        self.add_widget(self.options)
         # Calculate minimum height after all widgets are added
         self.bind(minimum_height=self.update_height)
     
