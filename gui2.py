@@ -287,27 +287,41 @@ class PhysUnit(InputUnit):
 
         
         # Create the plot
-        self.mdptT = np.empty([1, 1221])
-        self.mdptT = self.transmulthTtil_padded_dec[0,:,14, 0]
+        self.mdptT = np.empty([self.inputraw_lstm.shape[0], 1221])
+        self.mdptT = self.transmulthTtil_padded_dec[:,:,14, 0]
         print(self.mdptT)
         
-        self.mdptcl = np.empty([1, 1221])
-        self.mdptcl = self.transmulthcltil_padded_dec[0,:,14, 0]
+        self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
+        self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
         print(self.mdptcl)
         
         self.figpnt,self.axespnt=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
         colors = ['r', 'b', 'g']
         markers = ['^', 'o', 's']
-        labels = ['Set 1', 'Set 2', 'Set 3']
+        labels = ['Case 1', 'Case 2', 'Case 3']
         
+        # Initialize lists to store all plot objects
+        self.pntpltT = []
+        self.pntpltcl = []
         
+        for i in range(self.inputraw_lstm.shape[0]):
+            # plot() returns a list, so we append the first element [0]
+            pltT = self.axespnt[0].plot(self.inputtime, self.mdptT[i]-273.15, 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            pltcl = self.axespnt[1].plot(self.inputtime, self.mdptcl[i], 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            
+            self.pntpltT.append(pltT[0])  # Append the Line2D object
+            self.pntpltcl.append(pltcl[0])
         
         # for i in range(self.inputraw_lstm.shape[0]):
-            # self.axespnt[0].plot(self.inputtime, self.mdptT[i]-273.15, 
+            # self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT[i]-273.15, 
                                 # color=colors[i], marker=markers[i], markersize=3, 
                                 # label=labels[i], linestyle='none')
-            # self.axespnt[1].plot(self.inputtime, self.mdptcl[i], 
+            # self.pntpltcl=self.axespnt[1].plot(self.inputtime, self.mdptcl[i], 
                                 # color=colors[i], marker=markers[i], markersize=3, 
                                 # label=labels[i], linestyle='none')
 
@@ -325,9 +339,9 @@ class PhysUnit(InputUnit):
         
         
         
-        self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT-273.15,'r^',markersize=3,label='Ensemble')
+        # self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT-273.15,'r^',markersize=3,label='Ensemble')
 
-        self.pntpltcl=self.axespnt[1].plot(self.inputtime,self.mdptcl,'r^',markersize=3,label='Ensemble')
+        # self.pntpltcl=self.axespnt[1].plot(self.inputtime,self.mdptcl,'r^',markersize=3,label='Ensemble')
 
         self.axespnt[0].set_xlabel(r'Time (hr)')
         self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
@@ -494,8 +508,13 @@ class PhysUnit(InputUnit):
         
         # Avg plots
 
-        self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
-        self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
+        # Update all midpoint plots
+        for i in range(len(self.pntpltT)):
+            self.pntpltT[i].set_data(self.inputtime, self.transmulthTtil_padded_dec[i,:,14, 0]-273)
+            self.pntpltcl[i].set_data(self.inputtime, self.transmulthcltil_padded_dec[i,:,14, 0]-273)
+    
+        # self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
+        # self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
                        
         # Recalculate limits and update views for all axes
         for ax in [self.axesav[0], self.axesav[1], self.axespnt[0], self.axespnt[1]]:
