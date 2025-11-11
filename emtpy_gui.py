@@ -1,0 +1,294 @@
+import kivy.app as ky
+from kivy.uix.label import Label
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.slider import Slider
+from kivy.uix.textinput import TextInput
+from kivy.uix.tabbedpanel import TabbedPanel, TabbedPanelItem
+from kivy.uix.gridlayout import GridLayout
+from kivy.uix.togglebutton import ToggleButton
+from kivy.uix.scrollview import ScrollView
+import matplotlib.pyplot as plt
+from kivy_garden.matplotlib import FigureCanvasKivyAgg
+import numpy as np
+from kivy.properties import BooleanProperty
+import numpy as np
+from numpy.random import default_rng
+
+
+class WrappingLabel(Label):
+    pass
+class ScalableLeftSide(BoxLayout):
+    pass
+class BactUnit(BoxLayout):
+    pass
+    
+
+
+from genericBigelow0 import bactComputation
+from kivy.lang import Builder
+# Load a specific .kv file
+Builder.load_file("rules16.kv")
+
+class WrappingLabel(Label):
+    pass
+class RightSide(TabbedPanel):
+    pass
+class ComputeButton(Button): 
+    is_loading = BooleanProperty(False)
+    input1_valid = BooleanProperty(True)
+    
+class LockBox(Button):
+    def __init__(self, **kwargs): 
+        super().__init__(**kwargs)
+        self.bind(on_press=self.on_lock_button)
+    def on_lock_button(self, instance):
+        self.text = "Reset"
+    
+class slider_format(BoxLayout):
+    def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, **kwargs):
+        super().__init__(**kwargs)
+        
+        self.namee = namee
+        
+        # Set parameter-dependent properties after .kv has created the widgets
+        self.ids.min_label.text = str(left)
+        self.ids.max_label.text = str(right)
+        self.ids.value_label.text = namee + ': ' #+ str(default)
+        self.ids.valnow.text = str(default)
+        
+        self.ids.locked1.text = str(default)
+        self.ids.locked2.text = str(default)
+        
+        self.locked_vals = [3]
+        
+        self.ids.inslider.min = left
+        self.ids.inslider.max = right
+        self.ids.inslider.value = default
+        self.ids.inslider.step = increment
+        
+        # Bind the slider change event
+        self.ids.inslider.bind(value=self.on_slider_change)
+    
+    def on_slider_change(self, instance, value):
+        self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
+        self.ids.valnow.text = str(round(float(self.ids.inslider.value), 1))
+        
+    def all_vals(self):
+        self.locked_vals = [float(self.ids.valnow.text), float(self.ids.locked1.text), float(self.ids.locked2.text)]
+        return self.locked_vals
+
+class number_input_format(BoxLayout):
+    def __init__(self, namee='Value', min_val=0, max_val=100, default=50, step=1, **kwargs):
+        super().__init__(**kwargs)
+        
+        self.namee = namee
+        self.min_val = min_val
+        self.max_val = max_val
+        self.step = step
+        
+        # Set parameter-dependent properties after .kv has created the widgets
+        self.ids.name_label.text = namee + ':'
+        self.ids.text_input.text = str(default)
+
+class radio_box_format(BoxLayout):
+    pass
+
+
+class InputUnit(BoxLayout):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.entry_widgets = []
+        
+        self.inputSlider = slider_format()
+        self.add_widget(self.inputSlider)
+        
+        # Setup widgets (to be overridden by subclasses)
+        self._setup_widgets()
+        
+        # Add entry widgets to layout
+        print(f"About to add widgets. entry_widgets = {self.entry_widgets}")
+        for widget in self.entry_widgets:
+            print(f"Adding widget: {type(widget)} - {widget}")
+            self.add_widget(widget)
+
+        self.buttons = BoxLayout(orientation = "horizontal", size_hint_y = None, height = 50)
+        
+        self.lock1, self.lock2 = LockBox(), LockBox()
+        self.buttons.add_widget(self.lock1)
+        self.buttons.add_widget(self.lock2)
+        
+        
+        self.compute = ComputeButton()
+        self.compute.bind(on_press=self.on_compute_button)
+        self.buttons.add_widget(self.compute)
+        
+        
+        self.add_widget(self.buttons)
+        
+        # Calculate minimum height after all widgets are added
+        self.bind(minimum_height=self.update_height)
+    
+    def update_height(self, *args):
+        """Update the height to match minimum_height"""
+        self.height = self.minimum_height
+    
+    def _setup_widgets(self):
+        """Override this in subclasses to define entry_widgets"""
+        pass
+    
+    def on_compute_button(self, instance):
+        """Override this in subclasses"""
+        pass
+    
+
+    
+    def dataToPlot(self): # gets replaced in subclasses 
+        self.c1 = self.inputSlider.ids.inslider.value
+        
+        self.x_values = np.logspace(-10, 3, 1000)  # 1000 points for smooth curve
+        # Calculate log(x) values
+        y_values = self.c1 * np.log10(self.x_values)
+        
+        return (y_values)
+    
+    def create_plots(self):
+        """Create the initial matplotlib plot"""
+        self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
+        y_values = self.dataToPlot()
+        # Create the plot
+        self.fig, self.ax = plt.subplots(figsize=(10, 8))
+        # Plot the main curve
+        self.ax.plot(self.x_values, y_values, 'b-', linewidth=2, label='log₁₀(x)')
+        self.ax.legend()
+        self.ax.grid(True, alpha=0.3)
+        self.ax.set_xlabel('x')
+        self.ax.set_ylabel('y')
+        
+        plt.tight_layout()
+        
+        # Create canvas and add to widget
+        self.canvas_widget = FigureCanvasKivyAgg(self.fig)
+        #self.add_widget(self.canvas_widget)
+        
+        return self.canvas_widget
+        
+    def update_plots(self, instance=None):
+        
+        y_values = self.dataToPlot()
+        
+        # Clear and redraw
+        self.ax.clear()
+        self.ax.plot(self.x_values, y_values, 'b-', linewidth=2, label='log₁₀(x)')
+        self.ax.legend()
+        self.ax.grid(True, alpha=0.3)
+        self.ax.set_xlabel('x')
+        self.ax.set_ylabel('y')
+        
+        # Redraw the canvas
+        self.canvas_widget.draw()
+
+
+class PhysUnit(InputUnit):        
+        # df = bactComputation()
+    def _setup_widgets(self): # done in contruction 
+        # All widgets now have explicit heights set in .kv file
+        self.remove_widget(self.inputSlider)
+        
+        self.Tb = slider_format(r'Drying temperature (C)', 40, 75, 60, 1)        
+        self.rh = slider_format('RH (%)', 0.0, 10.0, 1.0, 0.1)      
+        self.ht = slider_format('Heat transfer coeff (W/m^2K)', 15, 75, 40, 1)   
+        self.th = slider_format('Thickness (cm)', 0.5, 3, 1, 0.1)        
+        self.wi = slider_format('Width (cm)', 2.0, 7.0, 4.0, 0.1)
+
+        #self.shape = radio_box_format()
+        
+        print(f"Type of self.rh: {type(self.rh)}")
+        print(f"Type of self.Tb: {type(self.Tb)}")
+        
+        self.entry_widgets = [self.Tb, self.rh, self.ht, self.th, self.wi]
+        
+        for i, widget in enumerate(self.entry_widgets):
+            print(f"entry_widgets[{i}]: {type(widget)} - {widget}")        
+    
+    def on_compute_button(self, instance):
+        # Your computation logic here
+        self.update_plot(instance)
+    
+    
+ 
+class ScalableLeftSide(ScrollView):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.warnings = []  # Track active warnings
+        self.compute_button = None  # Reference to compute button
+        
+    
+    def show_warning(self, entry_widget, warning_text):
+        """Show warning next to an entry widget and disable compute"""
+        warning = WarningBox(warning_text)
+        self.warnings.append(warning)
+        
+        # Add warning after the entry widget
+        parent = entry_widget.parent
+        index = parent.children.index(entry_widget)
+        parent.add_widget(warning, index)
+        
+        # Make compute button unclickable (grayed out)
+        if self.compute_button:
+            self.compute_button.disabled = True
+    
+    def clear_warning(self, warning):
+        """Remove a warning and re-enable compute if no warnings remain"""
+        if warning in self.warnings:
+            warning.parent.remove_widget(warning)
+            self.warnings.remove(warning)
+        
+        # Re-enable compute if no warnings left
+        if not self.warnings and self.compute_button:
+            self.compute_button.disabled = False
+    
+
+class GraphTab(TabbedPanelItem):
+    def __init__(self, name=None, **kwargs):
+
+        super().__init__(**kwargs)
+    
+    def add_graph(self, graph):
+        """Call this method to add a graph after construction"""
+        graph.size_hint = (1, 1)
+        self.ids.graph_container.add_widget(graph)        
+    
+class PhysTab(GraphTab):
+    pass
+
+class DryingGuiApp(ky.App):       
+    def build(self):
+               
+        left = ScalableLeftSide()
+        phys = left.ids.entry
+        graph1 = phys.create_plots()
+
+         
+        tabs = RightSide()
+        tabs.ids.physics.physUnit = phys
+        tabs.ids.physics.add_graph(graph1)
+        # now there's a timestamp slider
+       
+        # tabs.ids.physics.timestamp.bind(value=on_slider_change(tabs.ids.physics.get_tstind()))
+
+        layout = BoxLayout(orientation='horizontal', padding=20, spacing=20)
+        layout.add_widget(left)
+        layout.add_widget(tabs)
+
+        return layout    
+       
+    
+
+    
+            
+
+# Run the app
+if __name__ == '__main__':
+    DryingGuiApp().run()
+    
