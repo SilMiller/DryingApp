@@ -228,7 +228,7 @@ def bactComputation(T_ref_val=None, RH_ref_val=None, z_T_val=None, z_RH_val=None
         'D_ref': D_ref_use
     }
        
-    df=singlePtData('SampleData/T-Mangonm_n_400.csv', 'SampleData/cl-Mangonm_n_400.csv', 1776)
+    df=singlePtData('SampleData/T-Mangonm_n_400.csv', 'SampleData/cl-Mangonm_n_400.csv', 790)
 
     # df['S_t']=df.apply(logSbyRow, axis = 1)
     

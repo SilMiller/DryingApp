@@ -153,9 +153,7 @@ class slider_format(BoxLayout):
             # Default behavior if no radio box is connected
             self.ids.valnow.text = rounded_value
     
-        
-        
-        
+      
     def all_vals(self):
         self.locked_vals = [float(self.ids.valnow.text), float(self.ids.locked1.text), float(self.ids.locked2.text)]
         return self.locked_vals
@@ -201,26 +199,7 @@ class InputUnit(BoxLayout):
         # Create button layout
         self.buttons = self._create_button_layout(use_radio_box)
         self.add_widget(self.buttons)
-        
-        # Calculate minimum height after all widgets are added
-        # self.bind(minimum_height=self.update_height)
 
-        # self.buttons = BoxLayout(orientation = "horizontal", size_hint_y = None, height = 50)
-        
-        # # self.lock1, self.lock2 = LockBox(), LockBox()
-        # # self.buttons.add_widget(self.lock1)
-        # # self.buttons.add_widget(self.lock2)
-        
-        # self.buttons.add_widget(self.options)
-        
-        # self.compute = ComputeButton()
-        # self.compute.bind(on_press=self.on_compute_button)
-        # self.buttons.add_widget(self.compute)
-        
-        
-        # self.add_widget(self.buttons)
-        
-        # # Calculate minimum height after all widgets are added
         self.bind(minimum_height=self.update_height)
     
     def _create_button_layout(self, use_radio_box):
@@ -503,14 +482,8 @@ class PhysUnit(InputUnit):
     
     def avg_plots(self):
 
-        
-        # self.transmulthTtil_padded_avg = self.transmulthTtil_padded_avg.reshape(1221)
-        # self.transmulthMtil_padded_avg = self.transmulthMtil_padded_avg.reshape(1221)
-        
         self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
-        
-        
-        
+      
         self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
         colors = ['r', 'b', 'g']
@@ -758,23 +731,7 @@ class BactUnit(InputUnit):
 
         self.params[0] += 273
         print(self.params)        
-        
-        # # Process bacterial inactivation parameters
-        # # Order: D_ref, T_ref, RH_ref, z_T, z_RH
-        # self.params = np.empty(5)
-        
-        # for i in range(5):
-            # if isinstance(self.entry_widgets[i], slider_format): 
-                # self.params[i] = self.entry_widgets[i].all_vals()[2]
-                # print(self.entry_widgets[i].all_vals())
-            # elif isinstance(self.entry_widgets[i], number_input_format): 
-                # self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
-        
-        # # Convert T_ref from Celsius to Kelvin (index 1)
-        # self.params[1] += 273.15
-        
-        # print(f"Bacterial params: D_ref={self.params[0]}, T_ref={self.params[1]}K, RH_ref={self.params[2]}, z_T={self.params[3]}, z_RH={self.params[4]}")
-        
+
         return self.params
     
     def bigelow_data(self):
@@ -797,16 +754,6 @@ class BactUnit(InputUnit):
         
         print("y_deactivation: ", self.y_deactivation)
         print("log_red_0: ", self.log_red_0)
-    
-    # def bigelow_data(self):
-        # Tref,Zref,Dref=70,80,0.6*60
-        # Z_T,Z_RH=12.62,22.6
-
-        # case=0
-        # self.y_deactivation=10**((self.Tdat_repack[case]-Tref-273.15)/Z_T*(self.awdat_repack[case]*100-Zref)/Z_RH)
-        
-        # self.log_red_0=scipy.integrate.cumulative_trapezoid(self.y_deactivation,self.inputtime[:,0],axis=0,initial=0)/Dref
-        
         
     
     def arrhenius_data(self):
@@ -884,15 +831,7 @@ class BactUnit(InputUnit):
         for i in range(len(self.pntpltbl)):
             self.pntpltbl[i].set_data(self.inputtime/3600, self.log_red_0)
             self.pntpltar[i].set_data(self.inputtime/3600, self.log_red_arr)
-    
-            # self.avpltT[i].set_data(self.inputtime,self.transmulthTtil_padded_avg[i])
-            # self.avpltcl[i].set_data(self.inputtime,self.transmulthMtil_padded_avg[i])
-    
-    
-    
-        # self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
-        # self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
-                       
+
         # Recalculate limits and update views for all axes
         for ax in [self.axespnt[0], self.axespnt[1]]:
             ax.relim()
@@ -901,37 +840,12 @@ class BactUnit(InputUnit):
         # Single draw call for the entire figure
         #self.avg_plots_widget.draw()
         self.midpoint_plots_widget.draw()
-        
-   
-        # Avg plots
 
-        # self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg)
-        # self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
-                       
-        # # Recalculate limits and update views for all axes
-        # for ax in [self.axesav[0], self.axesav[1], self.axespnt[0], self.axespnt[1]]:
-            # ax.relim()
-            # ax.autoscale_view()
-        
-        # # Single draw call for the entire figure
-        # self.avg_plots_widget.draw_idle()
-        
-        # # Contour plots 
-        
-        # self.T_contour_data(730)
-        # self.cl_contour_data(730) # change to use factor of *0.018/(0.12*1596)
         
         x=1
     
     def on_compute_button(self, instance):
-        #global runnable = false 
-        #self.compute.is_loading = True
-        
-        # self.predict_T_cl() #updates the prediction results
-        # self.avg_data() #updates the data that needs to be plotted
-        
-        
-        # self.update_plots(instance)
+
         self.process_data()
         self.get_aw()
         self.bigelow_data()
