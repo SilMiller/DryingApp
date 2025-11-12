@@ -720,11 +720,11 @@ class BactUnit(InputUnit):
     def _setup_widgets(self):
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
-        self.D_ref = slider_format('D_ref (min)', 0.01, 10.0, 0.06, 0.01)        
-        self.T_ref = slider_format(r'T_ref (C)', 50, 127, 80, 1)
-        self.RH_ref = slider_format('RH_ref (%)', 25, 100, 70, 5)       
-        self.z_T = slider_format('z_T (C)', 0.30, 20, 12.62, 0.02)
-        self.z_RH = slider_format('z_RH (%)', 5, 100, 22.6, 0.2)
+        self.D_ref = SimpleSlider('D_ref (min)', 0.01, 10.0, 0.06, 0.01)        
+        self.T_ref = SimpleSlider(r'T_ref (C)', 50, 127, 80, 1)
+        self.RH_ref = SimpleSlider('RH_ref (%)', 25, 100, 70, 5)       
+        self.z_T = SimpleSlider('z_T (C)', 0.30, 20, 12.62, 0.02)
+        self.z_RH = SimpleSlider('z_RH (%)', 5, 100, 22.6, 0.2)
         
         self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH]
         
@@ -736,29 +736,44 @@ class BactUnit(InputUnit):
     def get_aw(self): 
         self.Tdat_repack = self.phys_unit.transmulthTtil_padded_dec[:,:,14, 0] 
         self.cldat_repack = self.phys_unit.transmulthcltil_padded_dec[:,:,14, 0] 
-        
-        
+        print("Tdat_repack: ", self.Tdat_repack)
+        print("cldat_repack: ", self.cldat_repack)
         
         self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
         print("water activity: ", self.awdat_repack)
         
     
     def process_data(self):
-        # Process bacterial inactivation parameters
-        # Order: D_ref, T_ref, RH_ref, z_T, z_RH
-        self.params = np.empty(5)
         
+        # inputraw=np.array([T,RH,hT,h,w])
+        self.params = np.empty(5)
         for i in range(5):
-            if isinstance(self.entry_widgets[i], slider_format): 
-                self.params[i] = self.entry_widgets[i].all_vals()[2]
-                print(self.entry_widgets[i].all_vals())
+            if isinstance(self.entry_widgets[i], SimpleSlider): 
+                
+                self.params[i] = self.entry_widgets[i].ids.inslider.value
+
+                #print(widg.ids.inslider.value)
             elif isinstance(self.entry_widgets[i], number_input_format): 
                 self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
+
+        self.params[0] += 273
+        print(self.params)        
         
-        # Convert T_ref from Celsius to Kelvin (index 1)
-        self.params[1] += 273.15
+        # # Process bacterial inactivation parameters
+        # # Order: D_ref, T_ref, RH_ref, z_T, z_RH
+        # self.params = np.empty(5)
         
-        print(f"Bacterial params: D_ref={self.params[0]}, T_ref={self.params[1]}K, RH_ref={self.params[2]}, z_T={self.params[3]}, z_RH={self.params[4]}")
+        # for i in range(5):
+            # if isinstance(self.entry_widgets[i], slider_format): 
+                # self.params[i] = self.entry_widgets[i].all_vals()[2]
+                # print(self.entry_widgets[i].all_vals())
+            # elif isinstance(self.entry_widgets[i], number_input_format): 
+                # self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
+        
+        # # Convert T_ref from Celsius to Kelvin (index 1)
+        # self.params[1] += 273.15
+        
+        # print(f"Bacterial params: D_ref={self.params[0]}, T_ref={self.params[1]}K, RH_ref={self.params[2]}, z_T={self.params[3]}, z_RH={self.params[4]}")
         
         return self.params
     
@@ -837,10 +852,10 @@ class BactUnit(InputUnit):
             print(f"log_red_0 shape: {self.log_red_0.shape}")
             print(f"log_red_arr shape: {self.log_red_arr.shape}")
             # plot() returns a list, so we append the first element [0]
-            self.blpnt = self.axespnt[0].plot(self.inputtime, self.log_red_0, 
+            self.blpnt = self.axespnt[0].plot(self.inputtime/3600, self.log_red_0, 
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
-            self.arpnt = self.axespnt[1].plot(self.inputtime, self.log_red_arr,
+            self.arpnt = self.axespnt[1].plot(self.inputtime/3600, self.log_red_arr,
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
             
@@ -867,8 +882,8 @@ class BactUnit(InputUnit):
     def update_plots(self, instance=None):
         
         for i in range(len(self.pntpltbl)):
-            self.pntpltbl[i].set_data(self.inputtime, self.log_red_0)
-            self.pntpltar[i].set_data(self.inputtime, self.log_red_arr)
+            self.pntpltbl[i].set_data(self.inputtime/3600, self.log_red_0)
+            self.pntpltar[i].set_data(self.inputtime/3600, self.log_red_arr)
     
             # self.avpltT[i].set_data(self.inputtime,self.transmulthTtil_padded_avg[i])
             # self.avpltcl[i].set_data(self.inputtime,self.transmulthMtil_padded_avg[i])
