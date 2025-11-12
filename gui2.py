@@ -12,6 +12,7 @@ from kivy.uix.scrollview import ScrollView
 import matplotlib.pyplot as plt
 from kivy_garden.matplotlib import FigureCanvasKivyAgg
 from kivy.properties import BooleanProperty
+from kivy.properties import StringProperty
 import numpy as np
 from numpy.random import default_rng
 import scipy 
@@ -26,17 +27,18 @@ from genericBigelow0 import bactComputation, singlePtData
 from loadwclasses import NDStandardScaler, PhysModel
 from kivy.lang import Builder
 # Load a specific .kv file
-Builder.load_file("rules16.kv")
+Builder.load_file("rules17.kv")
 
 runnable = True
 
 class WrappingLabel(Label):
     pass
-class RightSide(TabbedPanel):
-    pass
+
 class ComputeButton(Button): 
     is_loading = BooleanProperty(False)
     input1_valid = BooleanProperty(True)
+    
+
     
 class LockBox(Button):
     def __init__(self, **kwargs): 
@@ -45,11 +47,50 @@ class LockBox(Button):
     def on_lock_button(self, instance):
         self.text = "Reset"
 
-class slider_format(BoxLayout):
+class RadioBoxFormat(BoxLayout):
+    def on_case_selected(self, button):
+        """Called when any case button is pressed"""
+        print(f"Active case: {button.text}")
+    
+    def get_selected_case(self):
+        """Returns the currently selected case"""
+        for child in self.ids.radio_layout.children:
+            if child.state == 'down':
+                return child.text
+        return None
+
+class SimpleSlider(BoxLayout):
     def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, **kwargs):
         super().__init__(**kwargs)
         
         self.namee = namee
+        
+        # Set parameter-dependent properties after .kv has created the widgets
+        self.ids.min_label.text = str(left)
+        self.ids.max_label.text = str(right)
+        self.ids.value_label.text = namee + ': ' + str(default)
+        
+        self.ids.inslider.min = left
+        self.ids.inslider.max = right
+        self.ids.inslider.value = default
+        self.ids.inslider.step = increment
+        
+        # Bind the slider change event
+        self.ids.inslider.bind(value=self.on_slider_change)
+    
+    def on_slider_change(self, instance, value):
+        self.ids.value_label.text = self.namee + ': ' + str(round(float(self.ids.inslider.value), 1))
+    
+
+class slider_format(BoxLayout):
+    active_label = StringProperty('valnow')
+    
+    def __init__(self, namee='Value', left=0, right=9, default=5, increment=0.1, radio_box=None, **kwargs):
+        super().__init__(**kwargs)
+        
+        self.namee = namee
+        
+        self.radio_box = radio_box
         
         # Set parameter-dependent properties after .kv has created the widgets
         self.ids.min_label.text = str(left)
@@ -69,10 +110,51 @@ class slider_format(BoxLayout):
         
         # Bind the slider change event
         self.ids.inslider.bind(value=self.on_slider_change)
+
+    def set_radio_box(self, radio_box):
+        """Set the radio box reference and bind to case changes"""
+        self.radio_box = radio_box
+        # Bind to radio box changes to update the active label
+        if self.radio_box:
+            # Bind to each toggle button in the radio box
+            for child in self.radio_box.ids.radio_layout.children:
+                child.bind(state=self.on_radio_change)
     
+    def on_radio_change(self, instance, value):
+        """Called when radio box selection changes"""
+        if value == 'down':  # Only respond when button is pressed
+            selected_case = self.radio_box.get_selected_case()
+            
+            if selected_case == '1':
+                self.active_label = 'valnow'
+            elif selected_case == '2':
+                self.active_label = 'locked1'
+            elif selected_case == '3':
+                self.active_label = 'locked2'
+
     def on_slider_change(self, instance, value):
         self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
-        self.ids.valnow.text = str(round(float(self.ids.inslider.value), 1))
+        rounded_value = str(round(float(self.ids.inslider.value), 1))
+        
+        # Determine which case is active and update accordingly
+        if self.radio_box:
+            selected_case = self.radio_box.get_selected_case()
+            
+            if selected_case == '1':
+                self.ids.valnow.text = rounded_value
+                #self.active_label = 'valnow'
+            elif selected_case == '2':
+                self.ids.locked1.text = rounded_value
+                #self.active_label = 'locked1'
+            elif selected_case == '3':
+                self.ids.locked2.text = rounded_value
+               # self.active_label = 'locked2'
+        else:
+            # Default behavior if no radio box is connected
+            self.ids.valnow.text = rounded_value
+    
+        
+        
         
     def all_vals(self):
         self.locked_vals = [float(self.ids.valnow.text), float(self.ids.locked1.text), float(self.ids.locked2.text)]
@@ -91,21 +173,21 @@ class number_input_format(BoxLayout):
         self.ids.name_label.text = namee + ':'
         self.ids.text_input.text = str(default)
 
-class radio_box_format(BoxLayout):
-    pass
-
 class WarningBox(BoxLayout):
     def __init__(self, warning_text, **kwargs):
         super().__init__(**kwargs)
         self.ids.warning_label.text = warning_text
 
+
+
 class InputUnit(BoxLayout):
-    def __init__(self, **kwargs):
+    def __init__(self, use_radio_box=False, **kwargs):
         super().__init__(**kwargs)
         self.entry_widgets = []
         
-        self.inputSlider = slider_format()
+        self.inputSlider = SimpleSlider()
         self.add_widget(self.inputSlider)
+        self.options = RadioBoxFormat()
         
         # Setup widgets (to be overridden by subclasses)
         self._setup_widgets()
@@ -116,22 +198,54 @@ class InputUnit(BoxLayout):
             print(f"Adding widget: {type(widget)} - {widget}")
             self.add_widget(widget)
 
-        self.buttons = BoxLayout(orientation = "horizontal", size_hint_y = None, height = 50)
-        
-        self.lock1, self.lock2 = LockBox(), LockBox()
-        self.buttons.add_widget(self.lock1)
-        self.buttons.add_widget(self.lock2)
-        
-        
-        self.compute = ComputeButton()
-        self.compute.bind(on_press=self.on_compute_button)
-        self.buttons.add_widget(self.compute)
-        
-        
+        # Create button layout
+        self.buttons = self._create_button_layout(use_radio_box)
         self.add_widget(self.buttons)
         
         # Calculate minimum height after all widgets are added
+        # self.bind(minimum_height=self.update_height)
+
+        # self.buttons = BoxLayout(orientation = "horizontal", size_hint_y = None, height = 50)
+        
+        # # self.lock1, self.lock2 = LockBox(), LockBox()
+        # # self.buttons.add_widget(self.lock1)
+        # # self.buttons.add_widget(self.lock2)
+        
+        # self.buttons.add_widget(self.options)
+        
+        # self.compute = ComputeButton()
+        # self.compute.bind(on_press=self.on_compute_button)
+        # self.buttons.add_widget(self.compute)
+        
+        
+        # self.add_widget(self.buttons)
+        
+        # # Calculate minimum height after all widgets are added
         self.bind(minimum_height=self.update_height)
+    
+    def _create_button_layout(self, use_radio_box):
+        """Create the button layout with optional radio box"""
+        buttons = BoxLayout(orientation="horizontal", size_hint_y=None, height=50)
+        
+        self.compute = ComputeButton()
+        
+        # Add radio box if specified
+        if use_radio_box and self.options:
+            buttons.add_widget(self.options)
+            self.space = Label()
+            buttons.add_widget(self.space)
+            self.options.size_hint_x = 0.3
+            self.space.size_hint_x = 0.05
+            self.compute.size_hint_x = 0.65
+            
+        
+        # Add compute button
+        
+        
+        self.compute.bind(on_press=self.on_compute_button)
+        buttons.add_widget(self.compute)
+        
+        return buttons
     
     def update_height(self, *args):
         """Update the height to match minimum_height"""
@@ -193,6 +307,10 @@ class InputUnit(BoxLayout):
         self.canvas_widget.draw()
 
 class PhysUnit(InputUnit):        
+    def __init__(self, **kwargs):
+        # Pass use_radio_box=True to enable radio box
+        super().__init__(use_radio_box=True, **kwargs)
+    
     def _setup_widgets(self): # done in contruction 
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
@@ -211,6 +329,7 @@ class PhysUnit(InputUnit):
         self.entry_widgets = [self.Tb, self.rh, self.ht, self.th, self.wi]
         
         for i, widget in enumerate(self.entry_widgets):
+            self.entry_widgets[i].set_radio_box(self.options)
             print(f"entry_widgets[{i}]: {type(widget)} - {widget}")        
       
     
@@ -307,10 +426,10 @@ class PhysUnit(InputUnit):
         
         for i in range(self.inputraw_lstm.shape[0]):
             # plot() returns a list, so we append the first element [0]
-            pltT = self.axespnt[0].plot(self.inputtime, self.mdptT[i]-273.15, 
+            pltT = self.axespnt[0].plot(self.inputtime/3600, self.mdptT[i]-273.15, 
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
-            pltcl = self.axespnt[1].plot(self.inputtime, self.mdptcl[i], 
+            pltcl = self.axespnt[1].plot(self.inputtime/3600, self.mdptcl[i], 
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
             
@@ -404,10 +523,10 @@ class PhysUnit(InputUnit):
         
         for i in range(self.inputraw_lstm.shape[0]):
             # plot() returns a list, so we append the first element [0]
-            pltT = self.axesav[0].plot(self.inputtime, self.transmulthTtil_padded_avg[i], 
+            pltT = self.axesav[0].plot(self.inputtime/3600, self.transmulthTtil_padded_avg[i], 
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
-            pltcl = self.axesav[1].plot(self.inputtime, self.transmulthMtil_padded_avg[i], 
+            pltcl = self.axesav[1].plot(self.inputtime/3600, self.transmulthMtil_padded_avg[i], 
                                 color=colors[i], marker=markers[i], markersize=3, 
                                 label=labels[i], linestyle='none')
             
@@ -507,6 +626,12 @@ class PhysUnit(InputUnit):
         ax[0].set_aspect('equal')
         ax[1].set_aspect('equal')
         
+        #ax[0].set_xlabel(r'Time(hr)')
+        #self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
+        ax[0].set_title(f"{plot_type} map without deformation")
+        ax[1].set_title(f"{plot_type} map with deformation")
+        
+        
         cbar = fig.colorbar(dispcon, cax=cbar_ax)
         setattr(self, cbar_attr, cbar)
         
@@ -534,11 +659,11 @@ class PhysUnit(InputUnit):
 
         # Update all midpoint plots
         for i in range(len(self.pntpltT)):
-            self.pntpltT[i].set_data(self.inputtime, self.transmulthTtil_padded_dec[i,:,14, 0]-273)
-            self.pntpltcl[i].set_data(self.inputtime, self.transmulthcltil_padded_dec[i,:,14, 0])
+            self.pntpltT[i].set_data(self.inputtime/3600, self.transmulthTtil_padded_dec[i,:,14, 0]-273)
+            self.pntpltcl[i].set_data(self.inputtime/3600, self.transmulthcltil_padded_dec[i,:,14, 0])
     
-            self.avpltT[i].set_data(self.inputtime,self.transmulthTtil_padded_avg[i])
-            self.avpltcl[i].set_data(self.inputtime,self.transmulthMtil_padded_avg[i])
+            self.avpltT[i].set_data(self.inputtime/3600,self.transmulthTtil_padded_avg[i])
+            self.avpltcl[i].set_data(self.inputtime/3600,self.transmulthMtil_padded_avg[i])
     
     
     
@@ -591,8 +716,7 @@ class PhysUnit(InputUnit):
 
     
 class BactUnit(InputUnit):        
-
-    
+ 
     def _setup_widgets(self):
         # All widgets now have explicit heights set in .kv file
         self.remove_widget(self.inputSlider)
@@ -857,7 +981,7 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
 
         super().__init__(**kwargs)
         
-        self.timestamp = slider_format("Time (s)", 0, 36000, self.to_tmstp(730), 600) #
+        self.timestamp = SimpleSlider("Time (s)", 0, 36000, self.to_tmstp(730), 600) #
         
         
         self.physUnit = None
@@ -880,8 +1004,8 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
         self.ids.graph3_container.add_widget(graph3)
         
         self.ids.graph3_container.add_widget(self.timestamp)
-        self.timestamp.remove_widget(self.timestamp.ids.locked1)
-        self.timestamp.remove_widget(self.timestamp.ids.locked2)
+        # self.timestamp.remove_widget(self.timestamp.ids.locked1)
+        # self.timestamp.remove_widget(self.timestamp.ids.locked2)
         self.ids.graph4_container.add_widget(graph4)
         self.timestamp.ids.inslider.bind(value=self.on_timestamp_change)
         
@@ -896,7 +1020,10 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
         if self.physUnit:
             self.physUnit.T_contour_data(tstind)
             self.physUnit.cl_contour_data(tstind)
-    
+
+
+class RightSide(TabbedPanel):
+    pass    
     
 class DryingGuiApp(ky.App):       
     def build(self):

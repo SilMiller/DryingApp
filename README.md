@@ -5,6 +5,23 @@ To run, run from DryingAppGUI. It is dependent on genericBigelow for bacterial k
 
 I will also upload my LaTeX files here once we move on to the manuscript. 
 
+
+fix spacing issue on doubled graphs
+make sure time is in hours
+visibly thick lines instead of points
+put labels + title on contours
+
+
+screenshot of the whole things
+screenshot of the entire plots for physics
+
+hardcode -> comparisons: 
+- 
+
+separate screenshot of input widgets
+multiple times for the contours
+
+
 # BULLET POINTS ABOUT DESIGN CHOICES:
 - Uses python
 	 - Kivy for GUI

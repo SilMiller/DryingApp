@@ -12,18 +12,8 @@
     text: 'compute!'
     font_size: '20sp'
     size_hint_y: None
-    size_hint_x: 0.7
     height: 60  # Fixed minimum height
     disabled: root.is_loading #or not root.input1_valid
-    
-<LockBox>: 
-    text: 'Save Values'
-    # font_size: '20sp'
-    size_hint_y: None
-    size_hint_x: 0.15
-    height: 60  # Fixed minimum height
-    # disabled: root.is_loading #or not root.input1_valid
-    opacity: 0
 
 <number_input_format>:
     orientation: 'horizontal'
@@ -50,33 +40,11 @@
     
     WrappingLabel:
         id: value_label
-        size_hint: 0.15, 1
-    
-    Label: 
-        id: valnow
-        size_hint: 0.05, 1
-        font_size: '15sp'
-        color: '#33b3e3' if root.active_label == 'valnow' else '#ffffff'
-        bold: root.active_label == 'valnow'
-        
-    Label: 
-        id: locked1
-        size_hint: 0.05, 1
-        font_size: '15sp'
-        color: '#33b3e3' if root.active_label == 'locked1' else '#ffffff'
-        bold: root.active_label == 'locked1'
-        
-    Label: 
-        id: locked2
-        size_hint: 0.05, 1
-        font_size: '15sp'
-        color: '#33b3e3' if root.active_label == 'locked2' else '#ffffff'
-        bold: root.active_label == 'locked2'
-        
+        size_hint: 0.2, 1
     
     Label:
         id: min_label
-        size_hint: 0.05, 1
+        size_hint: 0.1, 1
     
     Slider:
         id: inslider
@@ -84,16 +52,16 @@
     
     Label:
         id: max_label
-        size_hint: 0.05, 1
+        size_hint: 0.1, 1
 
-<RadioBoxFormat>:
+<radio_box_format>:
     orientation: 'horizontal'
     size_hint_y: None
     height: 80  # Minimum height set
     
     Label:
         id: shape_label
-        text: 'Which case?'
+        text: 'Shape of the specimen'
         size_hint_y: None
         height: 30
     
@@ -104,22 +72,14 @@
         
         ToggleButton:
             id: shape_cuboid
-            text: 'Case 1'
-            group: 'cases'
+            text: 'Cuboid'
+            group: 'shape'
             state: 'down'
-            on_press: root.on_case_selected(self)
         
         ToggleButton:
             id: shape_cylinder
-            text: 'Case 2'
-            group: 'cases'
-            on_press: root.on_case_selected(self)
-            
-        ToggleButton:
-            id: shape_cylinder
-            text: 'Case 3'
-            group: 'cases'
-            on_press: root.on_case_selected(self)
+            text: 'Cylindrical dice'
+            group: 'shape'
 
 <WarningBox>:
     orientation: 'horizontal'
@@ -180,9 +140,8 @@
             
             BoxLayout:
                 id: graph_container
-                size_hint_x: 1
-                size_hint_y: None
-                height: 500
+                size_hint: 1, 1
+                height: 150
             
 <PhysTab>:   
     
