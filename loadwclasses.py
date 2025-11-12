@@ -304,50 +304,50 @@ class PhysModel:
             }
         
         # Load scalers
-        self.scalerNDin = joblib.load('ScalerNDin.pckl')
+        self.scalerNDin = joblib.load('scalers/ScalerNDin.pckl')
         
-        self.scalerNDintnorm = joblib.load('ScalerNDintnorm.pckl')
+        self.scalerNDintnorm = joblib.load('scalers/ScalerNDintnorm.pckl')
         
         # Load min-max normalization parameters
-        self.Z_u_minmax = joblib.load('Z_AEu64_minmax.pckl')
-        self.Z_T_padded_minmax = joblib.load('Z_AET64_padded_minmax')
-        self.Z_cl_padded_minmax = joblib.load('Z_AEcl64_padded_minmax')
+        self.Z_u_minmax = joblib.load('normalizers/Z_AEu64_minmax.pckl')
+        self.Z_T_padded_minmax = joblib.load('normalizers/Z_AET64_padded_minmax')
+        self.Z_cl_padded_minmax = joblib.load('normalizers/Z_AEcl64_padded_minmax')
         
         # Load displacement normalization parameters
-        self.rawdatu1mpos = joblib.load("rawdatu1mpos.pckl")
-        self.rawdatu2mpos = joblib.load("rawdatu2mpos.pckl")
-        self.rawdatu1mneg = joblib.load("rawdatu1mneg.pckl")
-        self.rawdatu2mneg = joblib.load("rawdatu2mneg.pckl")
-        self.rawdatclinmax = joblib.load('rawdatclinmax.pckl')
+        self.rawdatu1mpos = joblib.load("normalizers/rawdatu1mpos.pckl")
+        self.rawdatu2mpos = joblib.load("normalizers/rawdatu2mpos.pckl")
+        self.rawdatu1mneg = joblib.load("normalizers/rawdatu1mneg.pckl")
+        self.rawdatu2mneg = joblib.load("normalizers/rawdatu2mneg.pckl")
+        self.rawdatclinmax = joblib.load('normalizers/rawdatclinmax.pckl')
         
         # Load encoder models
         print("Loading displacement encoder...")
         self.transencmodel_u_Z64 = tf.keras.models.load_model(
-            'transencmodeldisp_Z64(dm192h6l3).keras',
+            'encoders/transencmodeldisp_Z64(dm192h6l3).keras',
             custom_objects=custom_objects
         )
         
         print("Loading temperature/cooling encoder...")
         self.transencmodel_Z64_padded_multh = tf.keras.models.load_model(
-            'transencmodel_Z64_padded(dm192h12l4)-H3.keras',
+            'encoders/transencmodel_Z64_padded(dm192h12l4)-H3.keras',
             custom_objects=custom_objects
         )
         
         # Load decoder models
         print("Loading displacement decoder...")
         self.dec64 = tf.keras.models.load_model(
-            "AEu64(decoder)-H2.keras",
+            "decoders/AEu64(decoder)-H2.keras",
             custom_objects=custom_objects
         )
         
         print("Loading temperature decoder...")
         self.AET64_decoder_padded = tf.keras.models.load_model(
-            "AET64(decoder)_padded-H3.keras"
+            "decoders/AET64(decoder)_padded-H3.keras"
         )
         
         print("Loading cooling decoder...")
         self.AEcl64_decoder_padded = tf.keras.models.load_model(
-            "AEcl64_padded(decoder)-H3.keras"
+            "decoders/AEcl64_padded(decoder)-H3.keras"
         )
         
         print("All models loaded successfully!")
