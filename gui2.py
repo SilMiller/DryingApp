@@ -393,23 +393,7 @@ class PhysUnit(InputUnit):
         self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
         print(self.mdptcl)
         
-        
-        # Create GridSpec: 2 plots + colorbar space
-        # gs = gridspec.GridSpec(1, 2, figure=fig, width_ratios=[1, 1], wspace=0.3)
-        # ax = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
-        # setattr(self, ax_attr, ax)
-        # cbar_ax = fig.add_subplot(gs[2])
-        
-        self.figpnt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axespnt = [self.figpnt.add_subplot(gs[0]), self.figpnt.add_subplot(gs[1])]
+        self.figpnt,self.axespnt=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
         colors = ['r', 'b', 'g']
         markers = ['^', 'o', 's']
@@ -430,7 +414,32 @@ class PhysUnit(InputUnit):
             
             self.pntpltT.append(pltT[0])  # Append the Line2D object
             self.pntpltcl.append(pltcl[0])
+        
+        # for i in range(self.inputraw_lstm.shape[0]):
+            # self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT[i]-273.15, 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
+            # self.pntpltcl=self.axespnt[1].plot(self.inputtime, self.mdptcl[i], 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
 
+        # self.axespnt[0].set_xlabel(r'Time (hr)')
+        # self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
+        # self.axespnt[0].set_title('Mid point temperature vs time')
+        # self.axespnt[1].set_xlabel(r'Time (hr)')
+        # self.axespnt[1].set_ylabel(r'Moisture concentration $\left(\frac{mol}{m^3}\right)$')
+        # self.axespnt[1].set_title('Mid point water concentration vs time')
+        # self.axespnt[0].legend()
+        # self.axespnt[1].legend()
+
+        
+        
+        
+        
+        
+        # self.pntpltT=self.axespnt[0].plot(self.inputtime, self.mdptT-273.15,'r^',markersize=3,label='Ensemble')
+
+        # self.pntpltcl=self.axespnt[1].plot(self.inputtime,self.mdptcl,'r^',markersize=3,label='Ensemble')
 
         self.axespnt[0].set_xlabel(r'Time (hr)')
         self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
@@ -442,7 +451,7 @@ class PhysUnit(InputUnit):
         self.axespnt[1].legend()
 
         
-        # plt.tight_layout()
+        plt.tight_layout()
         
         # Create canvas and add to widget
         self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figpnt)
@@ -475,18 +484,7 @@ class PhysUnit(InputUnit):
 
         self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
       
-        self.figavplt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figavplt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axesav = [self.figavplt.add_subplot(gs[0]), self.figavplt.add_subplot(gs[1])]
-      
-        # self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
+        self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
         colors = ['r', 'b', 'g']
         markers = ['^', 'o', 's']
@@ -549,7 +547,12 @@ class PhysUnit(InputUnit):
         elif plot_type == 'cl':
             data = self.transmulthcltil_padded_dec  # or whatever your cl data is called
             offset = 0  # No conversion needed
-
+            # fig_attr = 'figconcl'
+            # ax_attr = 'axconcl'
+            # widget_attr = 'contcl_widget'
+            # con_attr = 'concl'
+            # dispcon_attr = 'dispconcl'
+            # cbar_attr = 'cbarcl'
         else:
             raise ValueError(f"Unknown plot_type: {plot_type}")
         
@@ -739,21 +742,18 @@ class BactUnit(InputUnit):
         Z_T = self.params[3]  # z_T (C)
         Z_RH = self.params[4]  # z_RH (%)
 
-        #case = 0
-        self.y_deactivation = 10**((self.Tdat_repack - 273.15 - Tref) / Z_T * (self.awdat_repack * 100 - Zref) / Z_RH)
-        
+        case = 0
+        self.y_deactivation = 10**((self.Tdat_repack[case] - 273.15 - Tref) / Z_T * (self.awdat_repack[case] * 100 - Zref) / Z_RH)
         
         self.log_red_0 = scipy.integrate.cumulative_trapezoid(
-            self.y_deactivation[0], 
+            self.y_deactivation, 
             self.inputtime[:, 0], 
             axis=0, 
             initial=0
         ) / Dref
         
         print("y_deactivation: ", self.y_deactivation)
-        print("shape: ", self.y_deactivation.shape)
         print("log_red_0: ", self.log_red_0)
-        print("shape: ", self.log_red_0.shape)
         
     
     def arrhenius_data(self):
@@ -763,9 +763,7 @@ class BactUnit(InputUnit):
         awref=0.8
         
         case =0
-        self.k_arr=k_0*np.exp((Ea/8.314/self.Tdat_repack[case])*beta*(awref-self.awdat_repack[case]))
-        print("k_arr: ", self.k_arr)
-        
+        self.k_arr=k_0*np.exp(Ea/8.314/self.Tdat_repack[case])*beta*(self.awdat_repack[case]-awref)
         self.log_red_arr=1/np.log(10)*scipy.integrate.cumulative_trapezoid(self.k_arr,self.inputtime[:,0],axis=0,initial=0) # to be plotted the same way as mdpt temp
         
         print("log_red_arr: ", self.log_red_arr)
