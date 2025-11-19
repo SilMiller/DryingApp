@@ -729,7 +729,7 @@ class BactUnit(InputUnit):
             elif isinstance(self.entry_widgets[i], number_input_format): 
                 self.params[i] = float(self.entry_widgets[i].ids.text_input.text)
 
-        self.params[0] += 273
+        #self.params[0] += 273
         print(self.params)        
 
         return self.params

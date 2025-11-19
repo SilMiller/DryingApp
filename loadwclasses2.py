@@ -304,50 +304,50 @@ class PhysModel:
             }
         
         # Load scalers
-        self.scalerNDin = joblib.load('ScalerNDin.pckl')
+        self.scalerNDin = joblib.load('scalers/ScalerNDin.pckl')
         
-        self.scalerNDintnorm = joblib.load('ScalerNDintnorm.pckl')
+        self.scalerNDintnorm = joblib.load('scalers/ScalerNDintnorm.pckl')
         
         # Load min-max normalization parameters
-        self.Z_u_minmax = joblib.load('Z_AEu64_minmax.pckl')
-        self.Z_T_padded_minmax = joblib.load('Z_AET64_padded_minmax')
-        self.Z_cl_padded_minmax = joblib.load('Z_AEcl64_padded_minmax')
+        self.Z_u_minmax = joblib.load('normalizers/Z_AEu64_minmax.pckl')
+        self.Z_T_padded_minmax = joblib.load('normalizers/Z_AET64_padded_minmax')
+        self.Z_cl_padded_minmax = joblib.load('normalizers/Z_AEcl64_padded_minmax')
         
         # Load displacement normalization parameters
-        self.rawdatu1mpos = joblib.load("rawdatu1mpos.pckl")
-        self.rawdatu2mpos = joblib.load("rawdatu2mpos.pckl")
-        self.rawdatu1mneg = joblib.load("rawdatu1mneg.pckl")
-        self.rawdatu2mneg = joblib.load("rawdatu2mneg.pckl")
-        self.rawdatclinmax = joblib.load('rawdatclinmax.pckl')
+        self.rawdatu1mpos = joblib.load("normalizers/rawdatu1mpos.pckl")
+        self.rawdatu2mpos = joblib.load("normalizers/rawdatu2mpos.pckl")
+        self.rawdatu1mneg = joblib.load("normalizers/rawdatu1mneg.pckl")
+        self.rawdatu2mneg = joblib.load("normalizers/rawdatu2mneg.pckl")
+        self.rawdatclinmax = joblib.load('normalizers/rawdatclinmax.pckl')
         
         # Load encoder models
         print("Loading displacement encoder...")
         self.transencmodel_u_Z64 = tf.keras.models.load_model(
-            'transencmodeldisp_Z64(dm192h6l3).keras',
+            'encoders/transencmodeldisp_Z64(dm192h6l3).keras',
             custom_objects=custom_objects
         )
         
         print("Loading temperature/cooling encoder...")
         self.transencmodel_Z64_padded_multh = tf.keras.models.load_model(
-            'transencmodel_Z64_padded(dm192h12l4)-H3.keras',
+            'encoders/transencmodel_Z64_padded(dm192h12l4)-H3.keras',
             custom_objects=custom_objects
         )
         
         # Load decoder models
         print("Loading displacement decoder...")
         self.dec64 = tf.keras.models.load_model(
-            "AEu64(decoder)-H2.keras",
+            "decoders/AEu64(decoder)-H2.keras",
             custom_objects=custom_objects
         )
         
         print("Loading temperature decoder...")
         self.AET64_decoder_padded = tf.keras.models.load_model(
-            "AET64(decoder)_padded-H3.keras"
+            "decoders/AET64(decoder)_padded-H3.keras"
         )
         
         print("Loading cooling decoder...")
         self.AEcl64_decoder_padded = tf.keras.models.load_model(
-            "AEcl64_padded(decoder)-H3.keras"
+            "decoders/AEcl64_padded(decoder)-H3.keras"
         )
         
         print("All models loaded successfully!")
@@ -357,6 +357,7 @@ class PhysModel:
         inputraw = inputraw.reshape(1,5)
         inputraw.shape
      
+        self.inputtime = inputtime
         inputtimesq=inputtime**2
         inputtimesine=np.sin(inputtime)
         inputraw_lstm = np.empty([1,1221,8])
@@ -469,21 +470,21 @@ class PhysModel:
         )
         
         # Decode
-        transmulthTtil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60]) 
+        self.transmulthTtil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60]) 
         
         print(inputraw_lstm)
         for tstind in range(inputraw_lstm.shape[0]):
-            transmulthTtil_padded_dec[tstind] = (
+            self.transmulthTtil_padded_dec[tstind] = (
                 np.squeeze(
                     self.AET64_decoder_padded.predict(Ztest_transmulthTtil_padded[tstind]),
                     axis=-1
                 )[:, 6:, 12:] * (inputraw_lstm[0, 0, 0] - 290) + 290
             )
         
-        print("predicted results - temp", transmulthTtil_padded_dec)
+        print("predicted results - temp", self.transmulthTtil_padded_dec)
         
         
-        return transmulthTtil_padded_dec
+        return self.transmulthTtil_padded_dec
     
     def cl_data(self, Ztest_transcombmulthtil_padded_mmsc, inputraw_lstm):
 
@@ -496,18 +497,43 @@ class PhysModel:
         )
         
         # Decode
-        transmulthcltil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60])
+        self.transmulthcltil_padded_dec = np.empty([inputraw_lstm.shape[0], 1221, 30, 60])
         
         for tstind in range(inputraw_lstm.shape[0]):
-            transmulthcltil_padded_dec[tstind] = (
+            self.transmulthcltil_padded_dec[tstind] = (
                 np.squeeze(
                     self.AEcl64_decoder_padded.predict(Ztest_transmulthcltil_padded[tstind]),
                     axis=-1
                 )[:, 6:, 12:] * self.rawdatclinmax
             )
         
-        return transmulthcltil_padded_dec
+        return self.transmulthcltil_padded_dec
 
+    def get_aw(self): 
+        self.Tdat_repack = self.transmulthTtil_padded_dec[:,:,14, 0] 
+        self.cldat_repack = self.transmulthcltil_padded_dec[:,:,14, 0] 
+        print("Tdat_repack: ", self.Tdat_repack)
+        print("cldat_repack: ", self.cldat_repack)
+        
+        self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
+        print("water activity: ", self.awdat_repack)
+        
+    def arrhenius_data(self, inputtime):
+        k_0=3.31e48/60
+        Ea=311.9e3
+        beta=7.3
+        awref=0.8
+        self.inputtime = inputtime
+        
+        case =0
+        self.k_arr=k_0*np.exp((Ea/8.314/self.Tdat_repack[case])*beta*(awref-self.awdat_repack[case]))
+        # self.k_arr=k_0*np.exp((Ea/8.314/self.Tdat_repack[case]))
+        print("k_arr: ", self.k_arr[980:1000], " /n at times: ", self.inputtime[980:1000], "/n temperature at thiese times: ", self.transedmulthTtil_padded_dec[980:1000])
+        
+        self.log_red_arr=1/np.log(10)*scipy.integrate.cumulative_trapezoid(self.k_arr,self.inputtime[:,0],axis=0,initial=0) # to be plotted the same way as mdpt temp
+        
+        print("log_red_arr: ", self.log_red_arr[980:1000])
+        
 
 def main():
     """Example usage of the PhysModel class."""
@@ -593,7 +619,10 @@ def main():
     transmulthTtil_padded_avg = transmulthTtil_padded_avg.reshape(1221)
     transmulthMtil_padded_avg = transmulthMtil_padded_avg.reshape(1221)
     
-    figavplt,axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
+    predictor.get_aw()
+    predictor.arrhenius_data(inputtime)
+    
+    figavplt,axesav=plt.subplots(nrows=1,ncols=3,figsize=(12,5))
     avpltT=axesav[0].plot(inputtime,transmulthTtil_padded_avg,'b^',markersize=4)
     axesav[0].set_xlabel(r'Time(hr)')
     axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
@@ -602,6 +631,10 @@ def main():
     axesav[1].set_xlabel(r'Time(hr)')
     axesav[1].set_ylabel(r'Moisture content (db)')
     axesav[1].set_title('Moisture content(db) vs time')
+    avpltcl=axesav[2].plot(inputtime, predictor.log_red_arr,'bo',markersize=4)
+    axesav[2].set_xlabel(r'Time(hr)')
+    axesav[2].set_ylabel(r'Arrhenius log cfu reduction (db)')
+    axesav[2].set_title('Log cfu reduction vs time')
     
     plt.tight_layout()
     plt.show() 
@@ -616,6 +649,7 @@ def main():
     )
 
 
+    
 
 
 
