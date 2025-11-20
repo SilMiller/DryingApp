@@ -21,7 +21,7 @@ from matplotlib import gridspec
 
 from kivy.lang import Builder
 # Load a specific .kv file
-#Builder.load_file("rules17.kv")
+#Builder.load_file("component_rules.kv")
 
 
 class WrappingLabel(Label):
@@ -124,6 +124,8 @@ class slider_format(BoxLayout):
                 self.active_label = 'locked1'
             elif selected_case == '3':
                 self.active_label = 'locked2'
+                
+            self.ids.inslider.value = float(getattr(self.ids, self.active_label).text)
 
     def on_slider_change(self, instance, value):
         self.ids.value_label.text = self.namee + ': ' #+ str(round(float(self.ids.inslider.value), 1))
@@ -337,3 +339,34 @@ class RightSide(TabbedPanel):
     pass 
        
 
+class ComponentTester(ky.App):       
+    def build(self):
+        inp = InputUnit()
+               
+        # left = ScalableLeftSide()
+        # phys = left.ids.entry
+        # graph1 = phys.create_plots()
+
+         
+        # tabs = RightSide()
+        # tabs.ids.physics.physUnit = phys
+        # tabs.ids.physics.add_graph(graph1)
+        # now there's a timestamp slider
+       
+        # tabs.ids.physics.timestamp.bind(value=on_slider_change(tabs.ids.physics.get_tstind()))
+
+        layout = BoxLayout(orientation='horizontal', padding=20, spacing=20)
+        layout.add_widget(inp)
+        # layout.add_widget(left)
+        # layout.add_widget(tabs)
+
+        return layout    
+       
+    
+
+    
+            
+
+# Run the app
+if __name__ == '__main__':
+    ComponentTester().run()
