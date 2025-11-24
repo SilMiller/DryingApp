@@ -233,8 +233,6 @@ class InputUnit(BoxLayout):
         """Override this in subclasses"""
         pass
     
-
-    
     def dataToPlot(self): # gets replaced in subclasses 
         self.c1 = self.inputSlider.ids.inslider.value
         

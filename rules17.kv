@@ -51,18 +51,27 @@
     WrappingLabel:
         id: value_label
         size_hint: 0.2, 1
+        
     
     Label:
+        text_size: self.size
         id: min_label
-        size_hint: 0.1, 1
+        size_hint: 0.05, 1
+        color: '#b1b1b1'
+        halign: 'right'
+        valign: 'center'
     
     Slider:
         id: inslider
-        size_hint: 0.6, 1
+        size_hint: 0.7, 1
     
     Label:
         id: max_label
-        size_hint: 0.1, 1
+        size_hint: 0.05, 1
+        color: '#b1b1b1'
+        halign: 'left'
+        text_size: self.size
+        valign: 'center'
 
 <slider_format>:
     orientation: 'horizontal'
@@ -98,6 +107,10 @@
     Label:
         id: min_label
         size_hint: 0.05, 1
+        color: '#b1b1b1'
+        halign: 'right'
+        text_size: self.size
+        valign: 'top'
     
     Slider:
         id: inslider
@@ -106,6 +119,10 @@
     Label:
         id: max_label
         size_hint: 0.05, 1
+        color: '#b1b1b1'
+        halign: 'left'
+        text_size: self.size
+        valign: 'top'
 
 <RadioBoxFormat>:
     orientation: 'horizontal'
@@ -264,7 +281,7 @@
                 orientation: 'vertical'
                 size_hint_x: 1
                 size_hint_y: None
-                height: 300
+                height: 800
                 
             WrappingLabel:
                 id: label
@@ -276,7 +293,7 @@
                 id: graph4_container
                 size_hint_x: 1
                 size_hint_y: None
-                height: 300
+                height: 800
 
 <ScalableLeftSide>:
     do_scroll_y: True

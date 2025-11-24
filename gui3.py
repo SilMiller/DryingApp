@@ -1,5 +1,8 @@
-import kivy.app as ky
+import os
+#os.environ['KIVY_NO_CONSOLELOG'] = '1'  # Disable console logging entirely
 from kivy.config import Config
+Config.set('kivy', 'log_level', 'debug')
+import kivy.app as ky
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 import matplotlib.pyplot as plt
@@ -265,13 +268,7 @@ class PhysUnit(InputUnit):
         return self.avg_plots_widget
     
     def contour_plot(self, plot_type='T', tstind=730, clr="plasma"):
-        """
-        Create contour plots for temperature or concentration
-        
-        Args:
-            plot_type: 'T' for temperature or 'cl' for concentration
-        """
-      
+        plot_unit = '(°C)' if (plot_type == 'T') else ('(% dry basis)' if plot_type == 'cl' else "")
         
         fig_attr = 'figcon' + plot_type
         ax_attr = 'axcon' + plot_type
@@ -280,14 +277,22 @@ class PhysUnit(InputUnit):
         dispcon_attr = 'dispcon' + plot_type
         cbar_attr = 'cbar' + plot_type
         
-        # Determine which data and widgets to use
+        colors = ['r', 'b', 'g']
+        
+        # Scale data
         if plot_type == 'T':
             data = self.transmulthTtil_padded_dec
-            offset = -273.15  # Convert K to C for temperature
+            data = data - 273.15
+            offset = 0  # Convert K to C for temperature
+            # def scale(data): 
+                # return data -273.15
             
         elif plot_type == 'cl':
             data = self.transmulthcltil_padded_dec  # or whatever your cl data is called
+            data = data*0.018/(0.12*1596)
             offset = 0  # No conversion needed
+            # def scale(data): 
+                # return data*0.018/(0.12*1596)
 
         else:
             raise ValueError(f"Unknown plot_type: {plot_type}")
@@ -301,7 +306,7 @@ class PhysUnit(InputUnit):
         fig = getattr(self, fig_attr)
         
         # Create GridSpec: 2 plots + colorbar space
-        gs = gridspec.GridSpec(self.num_sets, 3, figure=fig, width_ratios=[1, 1, 0.05], wspace=0.3)
+        gs = gridspec.GridSpec(self.num_sets, 1, figure=fig, hspace = 0.3)
         
         # Store axes for all rows
         ax_list = []
@@ -311,10 +316,26 @@ class PhysUnit(InputUnit):
         
         # Loop through each dataset
         for valspind in range(self.num_sets):
+            inner_gs = gridspec.GridSpecFromSubplotSpec(
+                2, 3, 
+                subplot_spec=gs[valspind],
+                width_ratios=[1, 1, 0.05],
+                height_ratios=[0.1, 1],
+                wspace=0.3,
+                hspace=0.3
+                )
+        
+            # Add text label above the plots
+            text_ax = fig.add_subplot(inner_gs[0, :])
+            text_ax.text(0.5, 0.5, f"Dataset {valspind + 1}", 
+                        ha='center', va='center', 
+                        fontsize=12, fontweight='bold', color=colors[valspind])
+            text_ax.axis('off') 
+           
             # Create axes for this row
-            ax_row = [fig.add_subplot(gs[valspind, 0]), 
-                      fig.add_subplot(gs[valspind, 1])]
-            cbar_ax = fig.add_subplot(gs[valspind, 2])
+            ax_row = [fig.add_subplot(inner_gs[1, 0]), 
+                      fig.add_subplot(inner_gs[1, 1])]
+            cbar_ax = fig.add_subplot(inner_gs[1, 2])
             ax_list.append(ax_row)
             
             # Calculate color scale for this dataset
@@ -348,12 +369,19 @@ class PhysUnit(InputUnit):
             ax_row[1].set_aspect('equal')
             
             # Add titles (only on top row)
-            if valspind == 0:
-                ax_row[0].set_title(f"{plot_type} map without deformation")
-                ax_row[1].set_title(f"{plot_type} map with deformation")
+            
+            ax_row[0].set_title(f"{plot_type} {plot_unit} map without deformation")
+            ax_row[1].set_title(f"{plot_type} {plot_unit} map with deformation")
             
             # Add row label on the left
-            ax_row[0].set_ylabel(f"Dataset {valspind + 1}", fontsize=10, fontweight='bold')
+            # ax_row[0].set_ylabel(f"Dataset {valspind + 1}", fontsize=10, fontweight='bold')
+            # Add dataset label as a row title (centered above the left plot)
+            # ax_row[0].text(-0.15, 0.5, f"Dataset {valspind + 1}", 
+                           # transform=ax_row[0].transAxes,
+                           # fontsize=11, fontweight='bold',
+                           # verticalalignment='top', #rotation=90, 
+                           # horizontalalignment='center'
+                           # )
             
             # Add colorbar for this row
             cbar = fig.colorbar(dispcon, cax=cbar_ax)
@@ -381,11 +409,7 @@ class PhysUnit(InputUnit):
         return self.contour_plot('cl',tstind, clr="viridis")
  
     def update_plots(self, instance=None):
-        
-        # self.avpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_avg-273)
-        # self.avpltcl[0].set_data(self.inputtime,self.transmulthMtil_padded_avg)
-        
-        # Avg plots
+ 
 
         # Update all midpoint plots
         for i in range(len(self.pntpltT)):
@@ -395,11 +419,6 @@ class PhysUnit(InputUnit):
             self.avpltT[i].set_data(self.inputtime/3600,self.transmulthTtil_padded_avg[i])
             self.avpltcl[i].set_data(self.inputtime/3600,self.transmulthMtil_padded_avg[i])
     
-    
-    
-        # self.pntpltT[0].set_data(self.inputtime,self.transmulthTtil_padded_dec[0,:,14, 0]-273)
-        # self.pntpltcl[0].set_data(self.inputtime,self.transmulthcltil_padded_dec[0,:,14, 0])
-                       
         # Recalculate limits and update views for all axes
         for ax in [self.axesav[0], self.axesav[1], self.axespnt[0], self.axespnt[1]]:
             ax.relim()
@@ -547,10 +566,10 @@ class DryingGuiApp(ky.App):
 # Run the app
 if __name__ == '__main__':
     # minimum log level which is what you need to not see kivy's default info logs
-    Config.set('kivy', 'log_level', 'info')
+    # Config.set('kivy', 'log_level', 'info')
     
     # apply all these changes
-    Config.write()
+    # Config.write()
 
     DryingGuiApp().run()
     
