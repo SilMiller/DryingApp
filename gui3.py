@@ -115,7 +115,7 @@ class PhysUnit(InputUnit):
         self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
         self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
 
-        
+        self.num_sets = self.inputraw_lstm.shape[0]
         
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)
@@ -296,53 +296,74 @@ class PhysUnit(InputUnit):
         if hasattr(self, fig_attr) and getattr(self, fig_attr) is not None:
             getattr(self, fig_attr).clear()
         else:
-            setattr(self, fig_attr, plt.figure(figsize=(16, 2)))
+            setattr(self, fig_attr, plt.figure(figsize=(16, 6))) # previously 2*self.num_sets
         
         fig = getattr(self, fig_attr)
         
         # Create GridSpec: 2 plots + colorbar space
-        gs = gridspec.GridSpec(1, 3, figure=fig, width_ratios=[1, 1, 0.05], wspace=0.3)
-        ax = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
-        setattr(self, ax_attr, ax)
-        cbar_ax = fig.add_subplot(gs[2])
+        gs = gridspec.GridSpec(self.num_sets, 3, figure=fig, width_ratios=[1, 1, 0.05], wspace=0.3)
         
-        valspind = 0
-        #self.tstind = 1200
+        # Store axes for all rows
+        ax_list = []
+        con_list = []
+        dispcon_list = []
+        cbar_list = []
         
-        # setting the colors
-        vmin, vmax = np.min(data[valspind][tstind] + offset), np.max(data[valspind][tstind] + offset)
-        levels = np.linspace(vmin, vmax, 21)
+        # Loop through each dataset
+        for valspind in range(self.num_sets):
+            # Create axes for this row
+            ax_row = [fig.add_subplot(gs[valspind, 0]), 
+                      fig.add_subplot(gs[valspind, 1])]
+            cbar_ax = fig.add_subplot(gs[valspind, 2])
+            ax_list.append(ax_row)
+            
+            # Calculate color scale for this dataset
+            vmin = np.min(data[valspind][tstind] + offset)
+            vmax = np.max(data[valspind][tstind] + offset)
+            levels = np.linspace(vmin, vmax, 21)
+            
+            # Create contour plot without deformation
+            con = ax_row[0].contourf(self.meshplotx[0] * 100, 
+                                     self.meshploty[valspind] * 100, 
+                                     data[valspind][tstind] + offset, 
+                                     cmap=clr, levels=levels)
+            con_list.append(con)
+            
+            # Create contour plot with deformation
+            dispcon = ax_row[1].contourf(
+                self.meshplotx[valspind] * 100 + self.u1_result[valspind][tstind] * 100,
+                self.meshploty[valspind] * 100 + self.u2_result[valspind][tstind] * 100,
+                data[valspind][tstind] + offset,
+                cmap=clr, levels=levels)
+            dispcon_list.append(dispcon)
+            
+            # Match axes limits
+            xlim = ax_row[0].get_xlim()
+            ylim = ax_row[0].get_ylim()
+            ax_row[1].set_xlim(xlim)
+            ax_row[1].set_ylim(ylim)
+            
+            # Set equal aspect ratio
+            ax_row[0].set_aspect('equal')
+            ax_row[1].set_aspect('equal')
+            
+            # Add titles (only on top row)
+            if valspind == 0:
+                ax_row[0].set_title(f"{plot_type} map without deformation")
+                ax_row[1].set_title(f"{plot_type} map with deformation")
+            
+            # Add row label on the left
+            ax_row[0].set_ylabel(f"Dataset {valspind + 1}", fontsize=10, fontweight='bold')
+            
+            # Add colorbar for this row
+            cbar = fig.colorbar(dispcon, cax=cbar_ax)
+            cbar_list.append(cbar)
         
-        con = ax[0].contourf(self.meshplotx[valspind]*100, 
-                             self.meshploty[valspind]*100, 
-                             data[valspind][tstind] + offset, 
-                             cmap=clr, levels=levels)
-        setattr(self, con_attr, con)
-        
-        dispcon = ax[1].contourf(self.meshplotx[valspind]*100 + self.u1_result[valspind][tstind]*100,
-                                 self.meshploty[valspind]*100 + self.u2_result[valspind][tstind]*100,
-                                 data[valspind][tstind] + offset,
-                                 cmap=clr, levels=levels)
-        setattr(self, dispcon_attr, dispcon)
-        
-        # Match axes limits
-        xlim = ax[0].get_xlim()
-        ylim = ax[0].get_ylim()
-        ax[1].set_xlim(xlim)
-        ax[1].set_ylim(ylim)
-        
-        # Optional: ensure equal aspect ratio on both
-        ax[0].set_aspect('equal')
-        ax[1].set_aspect('equal')
-        
-        #ax[0].set_xlabel(r'Time(hr)')
-        #self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        ax[0].set_title(f"{plot_type} map without deformation")
-        ax[1].set_title(f"{plot_type} map with deformation")
-        
-        
-        cbar = fig.colorbar(dispcon, cax=cbar_ax)
-        setattr(self, cbar_attr, cbar)
+        # Store all axes and objects
+        setattr(self, ax_attr, ax_list)
+        setattr(self, con_attr, con_list)
+        setattr(self, dispcon_attr, dispcon_list)
+        setattr(self, cbar_attr, cbar_list)
         
         # Create or update canvas
         if not hasattr(self, widget_attr) or getattr(self, widget_attr) is None:
@@ -430,19 +451,21 @@ class PhysTab(GraphTab): # instantiated automatically when RightSide is created
 
         super().__init__(**kwargs)
         
-        self.timestamp = SimpleSlider("Time (s)", 0, 36000, self.to_tmstp(730), 600) #
+        self.timestamp = SimpleSlider("Time (hrs)", 0, 10, self.to_tmstp(730), 0.1) #
         
         
         self.physUnit = None
     
     def to_tstind(self,tmstp): 
+        tmstp = tmstp*3600
         tstind = tmstp if tmstp in range(0,201) else (200+(tmstp-200)/5 if tmstp<2010 else (200+361+(tmstp-2020)/20 if tmstp<10050 else 200+361+400+(tmstp-10100)/100   ))
         tstind = int(round(tstind, 0))
         return tstind 
         
     def to_tmstp(self,tstind): 
         inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
-        return int(inputtime[tstind,0])
+        
+        return (int(inputtime[tstind,0]))/3600
     
     def add_graphs(self, graph1, graph2, graph3, graph4): # and also the timestamp slider
         """Call this method to add a graph after construction"""
