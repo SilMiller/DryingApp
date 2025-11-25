@@ -295,6 +295,73 @@
                 size_hint_y: None
                 height: 800
 
+<BactTab>:   
+    
+    ScrollView: 
+    
+        do_scroll_y: True
+        do_scroll_x: False
+        bar_width: 10
+        scroll_type: ['bars']
+
+    
+        BoxLayout:
+            id: layout
+            orientation: 'vertical'
+            padding: 10
+            spacing: 10
+            size_hint_y: None
+            height: self.minimum_height
+            
+            WrappingLabel:
+                id: label
+                text: 'Midpoint: '
+                size_hint_y: None
+                height: 30
+            
+            BoxLayout:
+                id: graph1_container
+                size_hint_x: 1
+                size_hint_y: None
+                height: 400
+            
+            WrappingLabel:
+                id: label
+                text: 'Water activity (TBD): '
+                size_hint_y: None
+                height: 30        
+                                   
+            BoxLayout:
+                id: graph2_container
+                size_hint_x: 1
+                size_hint_y: None
+                height: 400
+                      
+            WrappingLabel:
+                id: label
+                text: 'Contour of Bigelow data: '
+                size_hint_y: None
+                height: 30
+            
+            BoxLayout:
+                id: graph3_container
+                orientation: 'vertical'
+                size_hint_x: 1
+                size_hint_y: None
+                height: 800
+                
+            WrappingLabel:
+                id: label
+                text: 'Contour of a_w (TBD): '
+                size_hint_y: None
+                height: 30
+            
+            BoxLayout:
+                id: graph4_container
+                size_hint_x: 1
+                size_hint_y: None
+                height: 800
+
 <ScalableLeftSide>:
     do_scroll_y: True
     do_scroll_x: False
@@ -332,7 +399,7 @@
 	PhysTab: 
 		id: physics
         text: 'Physics'
-	GraphTab: 
+	BactTab: 
 		id: bacterial
         text: 'Safety'
 	GraphTab: 

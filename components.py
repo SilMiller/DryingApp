@@ -233,6 +233,141 @@ class InputUnit(BoxLayout):
         """Override this in subclasses"""
         pass
     
+    def contour_plot(self, plot_type='T', tstind=730, clr="plasma", 
+                 data=None, meshplotx=None, meshploty=None, 
+                 u1_result=None, u2_result=None):
+           
+        plot_unit = '(°C)' if (plot_type == 'T') else ('(db)' if plot_type == 'M' else "")
+        
+        colors = ['r', 'b', 'g']
+        
+        fig_attr = 'figcon' + plot_type
+        ax_attr = 'axcon' + plot_type
+        widget_attr = 'cont' + plot_type + '_widget'
+        con_attr = 'con' + plot_type
+        dispcon_attr = 'dispcon' + plot_type
+        cbar_attr = 'cbar' + plot_type        
+             
+        # Get number of datasets
+        num_datasets = len(data)
+        
+        # Clear or create figure
+        if hasattr(self, fig_attr) and getattr(self, fig_attr) is not None:
+            getattr(self, fig_attr).clear()
+        else:
+            # Adjust figure height based on number of datasets
+            setattr(self, fig_attr, plt.figure(figsize=(16, 2 * num_datasets)))
+        
+        fig = getattr(self, fig_attr)
+        
+        # Create outer GridSpec: one row per dataset
+        outer_gs = gridspec.GridSpec(num_datasets, 1, figure=fig, hspace=0.2)
+        
+        # Store axes for all rows
+        ax_list = []
+        con_list = []
+        dispcon_list = []
+        cbar_list = []
+        
+        # Determine number of columns based on whether we have displacement data
+        num_cols = 3 #if has_displacement else 2  # plots + colorbar (with or without displacement)
+        width_ratios = [1, 1, 0.05] #if has_displacement else [1, 0.05]
+        
+        # Loop through each dataset
+        for valspind in range(num_datasets):
+            # Create inner GridSpec for this row: text + plots + colorbar
+            inner_gs = gridspec.GridSpecFromSubplotSpec(
+                2, num_cols, 
+                subplot_spec=outer_gs[valspind],
+                width_ratios=width_ratios,
+                height_ratios=[0.1, 1],
+                wspace=0.3,
+                hspace=0.35
+            )
+            
+            # Add text label above the plots
+            text_ax = fig.add_subplot(inner_gs[0, :])
+            text_ax.text(0.5, 0.5, f"Dataset {valspind + 1}", 
+                        ha='center', va='center', 
+                        fontsize=12, fontweight='bold',color=colors[valspind])
+            text_ax.axis('off')
+            
+            # Create axes for this row using the inner GridSpec
+            #if has_displacement:
+            ax_row = [fig.add_subplot(inner_gs[1, 0]), 
+                      fig.add_subplot(inner_gs[1, 1])]
+            cbar_ax = fig.add_subplot(inner_gs[1, 2])
+           
+            
+            ax_list.append(ax_row)
+            
+            # Calculate color scale for this dataset
+            vmin = np.min(data[valspind][tstind])
+            vmax = np.max(data[valspind][tstind])
+            
+            
+            
+            # Check if data range is sufficient for contour levels
+            if np.isclose(vmin, vmax, rtol=1e-9):
+                # Data is uniform or nearly uniform - use a small range around the value
+                center = vmin
+                epsilon = max(abs(center) * 1e-6, 1e-10)  # Scale epsilon to data magnitude
+                levels = np.linspace(center - epsilon, center + epsilon, 21)
+                print(f"levels had to be flattened for the {plot_type} graph")
+            else:
+                levels = np.linspace(vmin, vmax, 21)
+                print(f"levels for the {plot_type} graph were not flattened. current levels: ", levels)
+            
+            
+            # Create contour plot without deformation
+            con = ax_row[0].contourf(meshplotx[0] * 100, 
+                                     meshploty[valspind] * 100, 
+                                     data[valspind][tstind], 
+                                     cmap=clr, levels=levels)
+            con_list.append(con)
+            # Create contour plot with deformation (if displacement data available)
+            dispcon = ax_row[1].contourf(
+                meshplotx[valspind] * 100 + u1_result[valspind][tstind] * 100,
+                meshploty[valspind] * 100 + u2_result[valspind][tstind] * 100,
+                data[valspind][tstind],
+                cmap=clr, levels=levels)
+            dispcon_list.append(dispcon)
+            
+            # Match axes limits
+            xlim = ax_row[0].get_xlim()
+            ylim = ax_row[0].get_ylim()
+            ax_row[1].set_xlim(xlim)
+            ax_row[1].set_ylim(ylim)
+            
+            
+            
+            # Set equal aspect ratio
+            ax_row[0].set_aspect('equal')
+            ax_row[1].set_aspect('equal')
+            
+            ax_row[0].set_title(f"{plot_type} {plot_unit} profile without deformation")
+            ax_row[1].set_title(f"{plot_type} {plot_unit} profile with deformation")
+            
+            cbar = fig.colorbar(dispcon, cax=cbar_ax)
+            
+            cbar_list.append(cbar)
+        
+        # Store all axes and objects
+        setattr(self, ax_attr, ax_list)
+        setattr(self, con_attr, con_list)
+        setattr(self, dispcon_attr, dispcon_list)
+        setattr(self, cbar_attr, cbar_list)
+        
+        # Create or update canvas
+        if not hasattr(self, widget_attr) or getattr(self, widget_attr) is None:
+            setattr(self, widget_attr, FigureCanvasKivyAgg(fig))
+            print(f"The invoked {plot_type} contour graph is now a property of its parent")
+        else:
+            getattr(self, widget_attr).draw()
+            print(f"The {plot_type} contour graph has been updated")
+        
+        return getattr(self, widget_attr)
+    
     def dataToPlot(self): # gets replaced in subclasses 
         self.c1 = self.inputSlider.ids.inslider.value
         

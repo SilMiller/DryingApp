@@ -29,16 +29,21 @@ class DryingGuiApp(ky.App):
                
         left = ScalableLeftSide()
         phys = left.ids.entry
-        graph1 = phys.create_plots()
+        bact = left.ids.bact_entry
+        # graph1 = phys.create_plots()
 
          
         tabs = RightSide()
         tabs.ids.physics.physUnit = phys
-        #tabs.ids.physics.add_graphs(graph1)
-        # now there's a timestamp slider
-       
-        # tabs.ids.physics.timestamp.bind(value=on_slider_change(tabs.ids.physics.get_tstind()))
-
+        
+        phys.preload_files()
+        phys.predict_T_cl()
+        phys.predict_u1_u2()
+        phys.avg_data()
+        bact.phys_unit = phys
+        
+        bact.get_aw()
+        
         layout = BoxLayout(orientation='horizontal', padding=20, spacing=20)
         layout.add_widget(left)
         layout.add_widget(tabs)

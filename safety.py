@@ -40,12 +40,16 @@ class BactUnit(InputUnit):
         self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
+        self.all_aw = 1-np.exp(-3e-5*(self.phys_unit.transmulthTtil_padded_dec-228.75)*(self.phys_unit.transmulthcltil_padded_dec*0.018/(0.12*1596)*100)**1.24)
+        print("water activity: all", self.all_aw)
+        
         self.Tdat_repack = self.phys_unit.transmulthTtil_padded_dec[:,:,14, 0] 
         self.cldat_repack = self.phys_unit.transmulthcltil_padded_dec[:,:,14, 0] 
         print("Tdat_repack: ", self.Tdat_repack)
         print("cldat_repack: ", self.cldat_repack)
         
-        self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
+        self.awdat_repack=self.all_aw[:,:,14,0]
+        # self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
         print("water activity: ", self.awdat_repack) # will have 3 datasets
         
     
@@ -76,14 +80,18 @@ class BactUnit(InputUnit):
         Z_RH = self.params[4]  # z_RH (%)
 
         #case = 0
-        self.y_deactivation = 10**((self.Tdat_repack - 273.15 - Tref) / Z_T * (self.awdat_repack * 100 - Zref) / Z_RH) # has 3 datasets
+        # self.y_deactivation = 10**((self.Tdat_repack - 273.15 - Tref) / Z_T * (self.awdat_repack * 100 - Zref) / Z_RH) # has 3 datasets
+        self.D_all = 10**((self.phys_unit.transmulthTtil_padded_dec - 273.15 - Tref) / Z_T * (self.all_aw * 100 - Zref) / Z_RH) # has 3 datasets
+        self.y_deactivation = self.D_all[:,:,14,0]
         # the temp part will always be negative if T-ref is 80
         # the water activity will go from positive to negative
         # once it is negative, assuming that at later times, temperature does not significantly affect water activity, 
         # you will have that lower temperatures produce more of a log reduction. 
         # (this is the point at which perhaps we need different kinetic data) 
         self.log_red_0 = np.empty([3,1221])
+        self.log_red_all = np.empty([3,1221,30,60])
         
+        print("D_all: ", self.D_all)
         
         for i in range(3): 
             
@@ -93,12 +101,20 @@ class BactUnit(InputUnit):
                 axis=0, 
                 initial=0
             ) / Dref
+            
+            self.log_red_all[i] = scipy.integrate.cumulative_trapezoid(
+                self.D_all[i], 
+                self.inputtime[:, 0], 
+                axis=0, 
+                initial=0
+            ) / Dref
         
         print("y_deactivation: ", self.y_deactivation)
         print("shape: ", self.y_deactivation.shape)
         print("log_red_0: ", self.log_red_0)
         print("shape: ", self.log_red_0.shape)
-        
+        print("log_red_all: ", self.log_red_all)
+        print("shape: ", self.log_red_all.shape)   
     
     def arrhenius_data(self):
         k_0=3.31e48/60
@@ -193,6 +209,69 @@ class BactUnit(InputUnit):
         
         return self.midpoint_plots_widget
     
+    def bigelow_contour(self, tstind):
+        for valspind in range(3): 
+            for tstpind in range(1221): 
+                
+                # Validate data before contour plotting
+                if np.any(np.isnan(self.log_red_all[valspind][tstpind])):
+                    print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping bigelow contour plot.")
+                    print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.log_red_all[valspind][tstpind-1])
+                    print(f"Most troublesome values of these: ", self.log_red_all[valspind,tstpind-1,25:,50:])
+                    return None
+                    
+                if np.any(np.isinf(self.log_red_all[valspind][tstpind])):
+                    print(f"Warning: Inf values detected at valspind={valspind}, tstind={tstpind}. Skipping bigelow contour plot.")
+                    return None
+
+                # Check if data has sufficient variation for contouring
+                # data_min = np.min(self.log_red_all[valspind][tstind])
+                # data_max = np.max(self.log_red_all[valspind][tstind])
+                # if np.isclose(data_min, data_max, rtol=1e-9):
+                    # print(f"Warning: Uniform data at valspind={valspind}, tstind={tstind}. Skipping contour plot.")
+                    # return
+        
+        print("Graph should have passed the checks")
+        return self.contour_plot('bact', 
+                                  tstind, 
+                                  "plasma", 
+                                  self.log_red_all, 
+                                  self.phys_unit.meshplotx, 
+                                  self.phys_unit.meshploty, 
+                                  self.phys_unit.u1_result, 
+                                  self.phys_unit.u2_result)
+        
+    def aw_contour(self, tstind): 
+        for valspind in range(3): 
+            for tstpind in range(1221): 
+                
+                # Validate data before contour plotting
+                if np.any(np.isnan(self.all_aw[valspind][tstpind])):
+                    print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping aw contour plot.")
+                    print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.all_aw[valspind][tstpind-1])
+                    print(f"Most troublesome values of these: ", self.all_aw[valspind,tstpind-1,25:,50:])
+                    return None
+                    
+                if np.any(np.isinf(self.all_aw[valspind][tstpind])):
+                    print(f"Warning: Inf values detected at valspind={valspind}, tstind={tstpind}. Skipping aw contour plot.")
+                    return None
+
+                # Check if data has sufficient variation for contouring
+                # data_min = np.min(self.all_aw[valspind][tstind])
+                # data_max = np.max(self.all_aw[valspind][tstind])
+                # if np.isclose(data_min, data_max, rtol=1e-9):
+                    # print(f"Warning: Uniform data at valspind={valspind}, tstind={tstind}. Skipping contour plot.")
+                    # return
+        print("Graph should have passed the checks")
+        return self.contour_plot('aw', 
+                                  tstind, 
+                                  "plasma", 
+                                  self.all_aw, 
+                                  self.phys_unit.meshplotx, 
+                                  self.phys_unit.meshploty, 
+                                  self.phys_unit.u1_result, 
+                                  self.phys_unit.u2_result)
+        
     
     def update_plots(self, instance=None):
         
@@ -208,6 +287,10 @@ class BactUnit(InputUnit):
         # Single draw call for the entire figure
         #self.avg_plots_widget.draw()
         self.midpoint_plots_widget.draw()
+        
+        self.bigelow_contour(730)
+        self.aw_contour(730)
+        print("Both graphs should have been updated to reflect the new cases")
 
         
         x=1
@@ -221,3 +304,54 @@ class BactUnit(InputUnit):
                 
         self.update_plots(instance)
      
+     
+class BactTab(GraphTab): # instantiated automatically when RightSide is created
+    def __init__(self, name=None, **kwargs):
+
+        super().__init__(**kwargs)
+        
+        self.timestamp = SimpleSlider("Time (hrs)", 0, 10, self.to_tmstp(730), 0.1) #
+        
+        
+        self.bactUnit = None
+    
+    def to_tstind(self,tmstp): 
+        tmstp = tmstp*3600
+        tstind = tmstp if tmstp in range(0,201) else (200+(tmstp-200)/5 if tmstp<2010 else (200+361+(tmstp-2020)/20 if tmstp<10050 else 200+361+400+(tmstp-10100)/100   ))
+        tstind = int(round(tstind, 0))
+        return tstind 
+        
+    def to_tmstp(self,tstind): 
+        inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+        
+        return (int(inputtime[tstind,0]))/3600
+    
+    def add_graphs(self, graph1, graph3, graph4): # and also the timestamp slider
+        """Call this method to add a graph after construction"""
+        graph1.size_hint = (1, 1)
+        # graph2.size_hint = (1, 1)
+        self.ids.graph1_container.add_widget(graph1)   
+        # self.ids.graph2_container.add_widget(graph2)   
+        self.ids.graph3_container.add_widget(graph3)
+        
+        self.ids.graph3_container.add_widget(self.timestamp)
+        # self.timestamp.remove_widget(self.timestamp.ids.locked1)
+        # self.timestamp.remove_widget(self.timestamp.ids.locked2)
+        self.ids.graph4_container.add_widget(graph4)
+        self.timestamp.ids.inslider.bind(value=self.on_timestamp_change)
+        
+    def on_timestamp_change(self, instance, value):
+        """Called when slider value changes"""
+        tmstp = int(value)
+        # self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+        # indexed by 1 for 0 to 200, then by 5 up to 2005, then 2020, then indexed by 20 up to 10020, then 10100, then indexed by 100 
+        tstind = self.to_tstind(tmstp)
+        
+        print ("\nTimestamp: ", tmstp, "\nIndex: ", tstind)
+        if self.bactUnit:
+            self.bactUnit.bigelow_contour(tstind)
+            self.bactUnit.aw_contour(tstind)
+            # self.physUnit.cl_contour_data(tstind)
+        print ("on_timestamp_change for BactTab has finished")
+   
+    
