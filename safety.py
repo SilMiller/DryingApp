@@ -40,6 +40,19 @@ class BactUnit(InputUnit):
         self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
+        # Replace negative values with 0 in the required arrays
+        self.phys_unit.transmulthTtil_padded_dec = np.where(
+            self.phys_unit.transmulthTtil_padded_dec < 0, 
+            0, 
+            self.phys_unit.transmulthTtil_padded_dec
+        )
+
+        self.phys_unit.transmulthcltil_padded_dec = np.where(
+            self.phys_unit.transmulthcltil_padded_dec < 0, 
+            0, 
+            self.phys_unit.transmulthcltil_padded_dec
+        )
+        
         self.all_aw = 1-np.exp(-3e-5*(self.phys_unit.transmulthTtil_padded_dec-228.75)*(self.phys_unit.transmulthcltil_padded_dec*0.018/(0.12*1596)*100)**1.24)
         print("water activity: all", self.all_aw)
         
@@ -218,6 +231,9 @@ class BactUnit(InputUnit):
                     print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping bigelow contour plot.")
                     print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.log_red_all[valspind][tstpind-1])
                     print(f"Most troublesome values of these: ", self.log_red_all[valspind,tstpind-1,25:,50:])
+                    np.savetxt("bad_bigelow.csv", self.log_red_all[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_temps.csv", self.phys_unit.transmulthTtil_padded_dec[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_cl.csv", self.phys_unit.transmulthcltil_padded_dec[valspind][tstpind], delimiter=",")
                     return None
                     
                 if np.any(np.isinf(self.log_red_all[valspind][tstpind])):
@@ -250,6 +266,9 @@ class BactUnit(InputUnit):
                     print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping aw contour plot.")
                     print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.all_aw[valspind][tstpind-1])
                     print(f"Most troublesome values of these: ", self.all_aw[valspind,tstpind-1,25:,50:])
+                    np.savetxt("bad_aw.csv", self.all_aw[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_temps.csv", self.phys_unit.transmulthTtil_padded_dec[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_cl.csv", self.phys_unit.transmulthcltil_padded_dec[valspind][tstpind], delimiter=",")
                     return None
                     
                 if np.any(np.isinf(self.all_aw[valspind][tstpind])):
