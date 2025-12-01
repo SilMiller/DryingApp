@@ -37,7 +37,7 @@ class PhysUnit(InputUnit):
         self.remove_widget(self.inputSlider)
         
         self.Tb = slider_format(r'Drying temperature (C)', 40, 75, 60, 1)        
-        self.rh = slider_format('RH (%)', 0.0, 10.0, 1.0, 0.1)      
+        self.rh = slider_format('RH (%)', 0.1, 10.0, 1.0, 0.1)      
         self.ht = slider_format('Heat transfer coeff (W/m^2K)', 15, 75, 40, 1)   
         self.th = slider_format('Thickness (cm)', 0.5, 3, 1, 0.1)        
         self.wi = slider_format('Width (cm)', 2.0, 7.0, 4.0, 0.1)

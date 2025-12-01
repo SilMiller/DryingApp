@@ -4,6 +4,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 import matplotlib.pyplot as plt
 from kivy_garden.matplotlib import FigureCanvasKivyAgg
+import matplotlib.patches as patches
 
 import numpy as np
 from numpy.random import default_rng
@@ -32,11 +33,18 @@ class BactUnit(InputUnit):
         self.z_T = SimpleSlider('z_T (C)', 0.30, 20, 12.62, 0.02)
         self.z_RH = SimpleSlider('z_RH (%)', 5, 100, 22.6, 0.2)
         
-        self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH]
+        self.k_0 = number_input_format('k_0 (e48, in s)', 1, 5, 3.31, 0.01)
+        self.Ea = number_input_format('Ea (e3, in J)', 300, 500, 311.9, 0.2)
+        self.beta = SimpleSlider('beta', 5, 10, 7.3, 0.1)
+        self.awref = SimpleSlider('awref', 0.1, 1, 0.8, 0.1)
+        
+        self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH] #, 
+                             # self.k_0, self.Ea, self.beta, self.awref]
         
         self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         
         self.phys_unit = None
+        self.params = np.empty(9)
         self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
@@ -69,8 +77,8 @@ class BactUnit(InputUnit):
     def process_data(self):
         
         # inputraw=np.array([T,RH,hT,h,w])
-        self.params = np.empty(5)
-        for i in range(5):
+        self.params = np.empty(len(self.entry_widgets))
+        for i in range(len(self.entry_widgets)):
             if isinstance(self.entry_widgets[i], SimpleSlider): 
                 
                 self.params[i] = self.entry_widgets[i].ids.inslider.value
@@ -130,10 +138,15 @@ class BactUnit(InputUnit):
         print("shape: ", self.log_red_all.shape)   
     
     def arrhenius_data(self):
+               
         k_0=3.31e48/60
         Ea=311.9e3
         beta=7.3
         awref=0.8
+        # k_0=self.params[5] * 1e38 /60
+        # Ea=self.params[6] *1e3
+        # beta=self.params[7] 
+        # awref=self.params[8] 
         
         
         self.k_arr = np.empty([3,1221])
@@ -203,6 +216,7 @@ class BactUnit(InputUnit):
             self.pntpltar.append(arpnt[0])
     
     
+    
         self.axesbact[0].set_title('Bigelow Model')
         self.axesbact[1].set_title('Arrhenius Model')
         self.axesbact[0].set_xlabel(r'Time(hr)')
@@ -210,6 +224,45 @@ class BactUnit(InputUnit):
         self.axesbact[0].set_ylabel(r'Log reduction in cfu')
         self.axesbact[1].set_ylabel(r'Log reduction in cfu')
     
+        bboxes = [2]
+        right_offset = self.axesbact[0].get_position().x1
+        bboxes = [0, right_offset]
+        #for ax_idx, ax in enumerate(self.axesbact):
+        for ax in range(2): 
+            # Get the position of the main axes in figure coordinates
+            
+            #bbox = ax.get_position()
+            bbox = self.axesbact[ax].get_position()            
+            # Create inset in top-right corner of each subplot
+            # Adjust position relative to each subplot's location
+            inset_width = 0.20
+            inset_height = 0.10
+            inset_x = bboxes[ax] + inset_width + 0.02  # 0.02 margin from right edge
+            inset_y = bbox.y1 - inset_height - 0.02  # 0.02 margin from top edge
+            
+            # inset_x = bbox.x1 - inset_width - 0.02  # 0.02 margin from right edge
+            # inset_y = bbox.y1 - inset_height - 0.02  # 0.02 margin from top edge
+            
+            inset_ax = self.figbact.add_axes([inset_x, inset_y, inset_width, inset_height])
+            inset_ax.set_xlim(0, 1)
+            inset_ax.set_ylim(0, 1)
+            inset_ax.set_aspect('equal')
+            inset_ax.axis('off')
+            
+            # Draw the rectangle representing the 2D space
+            rect = patches.Rectangle((0.1, 0.1), 0.8, 0.8, 
+                                    linewidth=1.5, edgecolor='black', 
+                                    facecolor='lightgray', alpha=0.4)
+            inset_ax.add_patch(rect)
+            
+            # Draw the midpoint
+            midpoint_x, midpoint_y = 0.5, 0.5
+            inset_ax.plot(midpoint_x, midpoint_y, 'ro', markersize=6, 
+                         markeredgecolor='darkred', markeredgewidth=1.5, zorder=5)
+            
+            # Add label
+            inset_ax.text(midpoint_x, midpoint_y - 0.18, 'Midpoint', 
+                         ha='center', fontsize=7, fontweight='bold')
     
         # plt.tight_layout()
         
@@ -251,7 +304,7 @@ class BactUnit(InputUnit):
         return self.contour_plot('bact', 
                                   tstind, 
                                   "plasma", 
-                                  self.log_red_all, 
+                                  1e8/(10**self.log_red_all), 
                                   self.phys_unit.meshplotx, 
                                   self.phys_unit.meshploty, 
                                   self.phys_unit.u1_result, 

@@ -251,12 +251,31 @@ class InputUnit(BoxLayout):
         # Get number of datasets
         num_datasets = len(data)
         
+        # Calculate the aspect ratio of the mesh data to determine appropriate figure height
+        # Use the first dataset to determine aspect ratio
+        x_range = np.max(meshplotx[0]) - np.min(meshplotx[0])
+        y_range = np.max(meshploty[0]) - np.min(meshploty[0])
+        mesh_aspect_ratio = y_range / x_range if x_range > 0 else 1.0
+        
+        # Calculate figure height based on width and mesh aspect ratio
+        # Account for 3 columns (2 plots + colorbar) and multiple datasets
+        # Effective plot width per subplot (accounting for 2 plots + small colorbar)
+        fig_width = 16
+        effective_plot_width = fig_width / 2.3  # Approximate width per contour plot
+        subplot_height = effective_plot_width * mesh_aspect_ratio
+        
+        # Add spacing for text labels and padding
+        text_height = 0.5  # Height for dataset labels
+        padding_per_row = 0.8  # Padding between rows
+        fig_height = num_datasets * (subplot_height + text_height + padding_per_row)
+        
         # Clear or create figure
         if hasattr(self, fig_attr) and getattr(self, fig_attr) is not None:
             getattr(self, fig_attr).clear()
         else:
             # Adjust figure height based on number of datasets
-            setattr(self, fig_attr, plt.figure(figsize=(16, 2 * num_datasets)))
+            #setattr(self, fig_attr, plt.figure(figsize=(16, 2 * num_datasets)))
+            setattr(self, fig_attr, plt.figure())
         
         fig = getattr(self, fig_attr)
         
@@ -272,6 +291,7 @@ class InputUnit(BoxLayout):
         # Determine number of columns based on whether we have displacement data
         num_cols = 3 #if has_displacement else 2  # plots + colorbar (with or without displacement)
         width_ratios = [1, 1, 0.05] #if has_displacement else [1, 0.05]
+
         
         # Loop through each dataset
         for valspind in range(num_datasets):
