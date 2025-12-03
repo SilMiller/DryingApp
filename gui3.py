@@ -199,6 +199,9 @@ class PhysUnit(InputUnit):
             linsptrialx=np.linspace(0,self.inputraw_lstm[(mshind),0,4]/200,60)
             self.meshplotx[mshind],self.meshploty[mshind]=np.meshgrid(linsptrialx,linsptrialy)
         
+        x_range = np.max(self.meshplotx[0]) - np.min(self.meshplotx[0])
+        y_range = np.max(self.meshploty[0]) - np.min(self.meshploty[0])
+        self.mesh_aspect_ratio = y_range / x_range if x_range > 0 else 1.0
         
         self.transmulthTtil_padded_avg,self.transmulthMtil_padded_avg=np.empty([self.inputraw_lstm.shape[0],1221]),np.empty([self.inputraw_lstm.shape[0],1221])
         
