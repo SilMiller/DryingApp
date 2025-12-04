@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from matplotlib import gridspec
 
+from functools import wraps
+
 from genericBigelow0 import singlePtData
 
 
@@ -48,16 +50,60 @@ class Rectmaker:
             plt.show() 
             # stlt.header('Plots at the midpoint of the domain')
             # stlt.pyplot(figpnt)
-    def predrawn_plots(self):
-        
-        print("=== Starting predrawn_plots ===")
     
-        # self.bigelow_data()
-        # print("bigelow_data completed")
+    def make_rect(self, asp_ratio, axes, positions=['NW', 'NW'], size=0.2):  # this assumes that there are two plots side by side
         
-        # self.arrhenius_data()
-        # print("arrhenius_data completed")
+        # positions is an array of the position of the rect for each axis. Takes NE, NW, SE, SW
+        print(f"positions: {positions}")
+        right_pos = axes[1].get_position()
+        left_pos = axes[0].get_position()
+        # bboxes = [left_pos, right_pos] 
+        print("right offset: ", right_pos, " left offset: ", left_pos)
+        rel_pos_center = np.empty([2,2])
         
+        for dir in range(2): 
+            offset_y = 0.1
+            offset_x = 0.2
+            y = offset_y if positions[dir][0] == 'S' else 1-offset_y # the other case should be N but it will also default to the N case
+            x = offset_x if positions[dir][1] == 'W' else 1-offset_x # same situation w E and W 
+            rel_pos_center[dir] = [x, y] 
+            print(f"rel_pos_center for axis {dir}: {rel_pos_center}")
+     
+        # rel_pos_center = np.array([0.2, 0.9])
+       
+       
+            print("aspect ratio ", asp_ratio)
+            rel_dims = np.array([size, asp_ratio*size])
+            # rel_xy0 = np.array(rel_pos_center) - 0.5*np.array(rel_dims)
+            rel_xy0 = rel_pos_center[dir] - 0.5*rel_dims
+            print("relative position to a singular graph: ", rel_xy0)
+            
+            # graph_dims = [[bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0], 
+                          # [bboxes[1].x1-bboxes[1].x0, bboxes[1].y1-bboxes[1].y0]] # though these should be the same
+            
+            
+            
+            # graph_dims = np.array([bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0])
+            
+            # input_rect_xy = graph_dims*rel_xy0
+            # input_rect_dims = graph_dims*rel_dims
+            
+            rect = patches.Rectangle((rel_xy0[0], rel_xy0[1]), rel_dims[0], rel_dims[1], 
+                              edgecolor='black', # linewidth=1,
+                              fill=False, # alpha=0.4,
+                              transform=axes[dir].transAxes)  # This is the key addition
+
+            
+            axes[dir].plot(rel_pos_center[dir][0], rel_pos_center[dir][1], 
+                          marker='o', markersize=5, color='red',
+                          transform=axes[dir].transAxes)
+            
+                                        
+            axes[dir].add_patch(rect)
+            print(f"rect and dot have been added to axis {dir}")
+        
+   
+    def prep_data(self): 
         for i in range(3): 
             name = "df" + str(i)
             pathT = "SampleData/T-Mangonm_n_" + str((400-i)) + ".csv"
@@ -66,7 +112,12 @@ class Rectmaker:
             
         self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         
-               
+        
+    
+    def predrawn_plots(self):
+        
+        print("=== Starting predrawn_plots ===")
+
         self.figbact=plt.figure(figsize=(12,5))
         gs = gridspec.GridSpec(1, 2, figure=self.figbact, 
                           wspace=0.4,  # Increased horizontal space between subplots
@@ -77,11 +128,6 @@ class Rectmaker:
     
         # Create axes from GridSpec
         self.axesbact = [self.figbact.add_subplot(gs[0]), self.figbact.add_subplot(gs[1])]
-        
-        #self.figpnt, self.axespnt = plt.subplots(nrows=1, ncols=2, figsize=(12, 5))
-        # print(f"Figure created: {self.figpnt}")
-        # print(f"Axes created: {self.axespnt}")
-
         
         colors = ['r', 'b', 'g']
         markers = ['^', 'o', 's']
@@ -115,45 +161,7 @@ class Rectmaker:
             self.pntpltbl.append(blpnt[0])  # Append the Line2D object
             self.pntpltar.append(arpnt[0])
 
-        
-        right_offset = self.axesbact[1].get_position()
-        left_offset = self.axesbact[0].get_position()
-        bboxes = [left_offset, right_offset] 
-        print("right offset: ", right_offset, " left offset: ", left_offset)
-        
-        # for ease, we will say each plot is from 0 to 1 in both directions. 
-        rel_pos_center = np.array([0.2, 0.9])
-        # self.asp_ratio = self.phys_unit.mesh_aspect_ratio
-        self.asp_ratio = .5
-        print("aspect ratio ", self.asp_ratio)
-        rel_dims = np.array([0.2, self.asp_ratio*0.2])
-        # rel_xy0 = np.array(rel_pos_center) - 0.5*np.array(rel_dims)
-        rel_xy0 = rel_pos_center - 0.5*rel_dims
-        print("relative position to a singular graph: ", rel_xy0)
-        
-        # graph_dims = [[bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0], 
-                      # [bboxes[1].x1-bboxes[1].x0, bboxes[1].y1-bboxes[1].y0]] # though these should be the same
-                      
-        graph_dims = np.array([bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0])
-        
-        input_rect_xy = graph_dims*rel_xy0
-        input_rect_dims = graph_dims*rel_dims
-        
-        rect = patches.Rectangle((rel_xy0[0], rel_xy0[1]), rel_dims[0], rel_dims[1], 
-                          edgecolor='black', # linewidth=1,
-                          fill=False, # alpha=0.4,
-                          transform=self.axesbact[0].transAxes)  # This is the key addition
 
-        # abs_pos_center = rel_pos_center.transAxes
-        
-        self.axesbact[0].plot(rel_pos_center[0], rel_pos_center[1], 
-                      marker='o', markersize=5, color='red',
-                      transform=self.axesbact[0].transAxes)
-        # rect = patches.Rectangle((input_rect_xy[0], input_rect_xy[1]), input_rect_dims[0], input_rect_dims[1], 
-                                    # linewidth=1.5, edgecolor='black', 
-                                    # facecolor='lightgray', alpha=0.4)
-                                    
-        self.axesbact[0].add_patch(rect)
        
     
         self.axesbact[0].set_title('Bigelow Model')
@@ -163,6 +171,8 @@ class Rectmaker:
         self.axesbact[0].set_ylabel(r'Log reduction in cfu')
         self.axesbact[1].set_ylabel(r'Log reduction in cfu')
         
+        self.make_rect(0.5, self.axesbact, ['NW', 'NE'])
+        
         
         plt.show() 
     
@@ -170,6 +180,7 @@ class Rectmaker:
             
 def main(): 
     recter = Rectmaker()
+    recter.prep_data()
     recter.predrawn_plots()
     
 if __name__ == "__main__":
