@@ -64,13 +64,16 @@ class Rectmaker:
         for dir in range(2): 
             offset_y = 0.1
             offset_x = 0.2
-            y = offset_y if positions[dir][0] == 'S' else 1-offset_y # the other case should be N but it will also default to the N case
-            x = offset_x if positions[dir][1] == 'W' else 1-offset_x # same situation w E and W 
+            
+            y = offset_y if positions[dir][0] == 'S' else (1-offset_y if positions[dir][0] == 'N' else None) # the other case should be N but it will also default to the N case
+            x = offset_x if positions[dir][1] == 'W' else (1-offset_x if positions[dir][1] == 'E' else None) # same situation w E and W 
+            if y == None or x == None: 
+                print("Positions not set. Exiting function") 
+                continue 
+         
+            
             rel_pos_center[dir] = [x, y] 
             print(f"rel_pos_center for axis {dir}: {rel_pos_center}")
-     
-        # rel_pos_center = np.array([0.2, 0.9])
-       
        
             print("aspect ratio ", asp_ratio)
             rel_dims = np.array([size, asp_ratio*size])
@@ -78,15 +81,6 @@ class Rectmaker:
             rel_xy0 = rel_pos_center[dir] - 0.5*rel_dims
             print("relative position to a singular graph: ", rel_xy0)
             
-            # graph_dims = [[bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0], 
-                          # [bboxes[1].x1-bboxes[1].x0, bboxes[1].y1-bboxes[1].y0]] # though these should be the same
-            
-            
-            
-            # graph_dims = np.array([bboxes[0].x1-bboxes[0].x0, bboxes[0].y1-bboxes[0].y0])
-            
-            # input_rect_xy = graph_dims*rel_xy0
-            # input_rect_dims = graph_dims*rel_dims
             
             rect = patches.Rectangle((rel_xy0[0], rel_xy0[1]), rel_dims[0], rel_dims[1], 
                               edgecolor='black', # linewidth=1,
@@ -171,7 +165,7 @@ class Rectmaker:
         self.axesbact[0].set_ylabel(r'Log reduction in cfu')
         self.axesbact[1].set_ylabel(r'Log reduction in cfu')
         
-        self.make_rect(0.5, self.axesbact, ['NW', 'NE'])
+        self.make_rect(0.5, self.axesbact, ['SE', 'no'])
         
         
         plt.show() 
@@ -184,4 +178,4 @@ def main():
     recter.predrawn_plots()
     
 if __name__ == "__main__":
-    main().run()
+    main()

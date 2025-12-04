@@ -134,13 +134,7 @@ class PhysUnit(InputUnit):
         self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
         self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
         print(self.mdptcl)
-        
-        
-        # Create GridSpec: 2 plots + colorbar space
-        # gs = gridspec.GridSpec(1, 2, figure=fig, width_ratios=[1, 1], wspace=0.3)
-        # ax = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
-        # setattr(self, ax_attr, ax)
-        # cbar_ax = fig.add_subplot(gs[2])
+
         
         self.figpnt=plt.figure(figsize=(12,5))
         gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
@@ -183,13 +177,13 @@ class PhysUnit(InputUnit):
         self.axespnt[0].legend()
         self.axespnt[1].legend()
 
-        
-        # plt.tight_layout()
-        
-        # Create canvas and add to widget
+        self.make_rect(0.5, self.axespnt, ['SE', 'no'], 0.2)
+
         self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figpnt)
         #self.add_widget(self.canvas_widget)
         return self.midpoint_plots_widget
+        
+        
 
         
     def avg_data(self): 
@@ -262,6 +256,8 @@ class PhysUnit(InputUnit):
         self.axesav[1].set_xlabel(r'Time(hr)')
         self.axesav[1].set_ylabel(r'Moisture content (db)')
         self.axesav[1].set_title('Moisture content(db) vs time')
+        
+        self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
         
         #plt.tight_layout()
         

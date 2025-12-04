@@ -17,6 +17,7 @@ import numpy as np
 from numpy.random import default_rng
 import matplotlib as mpl
 from matplotlib import gridspec
+import matplotlib.patches as patches
 
 
 from kivy.lang import Builder
@@ -418,6 +419,51 @@ class InputUnit(BoxLayout):
         
         return self.canvas_widget
         
+    def make_rect(self, asp_ratio, axes, positions=['NW', 'NW'], size=0.2):  # this assumes that there are two plots side by side
+        
+        # positions is an array of the position of the rect for each axis. Takes NE, NW, SE, SW
+        print(f"positions: {positions}")
+        right_pos = axes[1].get_position()
+        left_pos = axes[0].get_position()
+        # bboxes = [left_pos, right_pos] 
+        print("right offset: ", right_pos, " left offset: ", left_pos)
+        rel_pos_center = np.empty([2,2])
+        
+        for dir in range(2): 
+            offset_y = 0.1
+            offset_x = 0.2
+            
+            y = offset_y if positions[dir][0] == 'S' else (1-offset_y if positions[dir][0] == 'N' else None) # the other case should be N but it will also default to the N case
+            x = offset_x if positions[dir][1] == 'W' else (1-offset_x if positions[dir][1] == 'E' else None) # same situation w E and W 
+            if y == None or x == None: 
+                print("Positions not set. Exiting function") 
+                continue  
+         
+            
+            rel_pos_center[dir] = [x, y] 
+            print(f"rel_pos_center for axis {dir}: {rel_pos_center}")
+       
+            print("aspect ratio ", asp_ratio)
+            rel_dims = np.array([size, asp_ratio*size])
+            # rel_xy0 = np.array(rel_pos_center) - 0.5*np.array(rel_dims)
+            rel_xy0 = rel_pos_center[dir] - 0.5*rel_dims
+            print("relative position to a singular graph: ", rel_xy0)
+            
+            
+            rect = patches.Rectangle((rel_xy0[0], rel_xy0[1]), rel_dims[0], rel_dims[1], 
+                              edgecolor='black', # linewidth=1,
+                              fill=False, # alpha=0.4,
+                              transform=axes[dir].transAxes)  # This is the key addition
+
+            
+            axes[dir].plot(rel_pos_center[dir][0], rel_pos_center[dir][1], 
+                          marker='o', markersize=5, color='red',
+                          transform=axes[dir].transAxes)
+            
+                                        
+            axes[dir].add_patch(rect)
+            print(f"rect and dot have been added to axis {dir}")
+    
     def update_plots(self, instance=None):
         
         y_values = self.dataToPlot()
