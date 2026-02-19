@@ -224,7 +224,8 @@ class BactUnit(InputUnit):
         self.axesbact[0].set_ylabel(r'Log reduction in cfu')
         self.axesbact[1].set_ylabel(r'Log reduction in cfu')
         
-        self.make_rect(0.5, self.axesbact, ['NW', 'NW'], 0.2)
+        asp_ratio = self.phys_unit.mesh_aspect_ratio
+        self.make_rect(asp_ratio, self.axesbact, ['NW', 'NW'], 0.2)
         
         self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figbact)
         #self.add_widget(self.canvas_widget)

@@ -444,7 +444,8 @@ class InputUnit(BoxLayout):
             print(f"rel_pos_center for axis {dir}: {rel_pos_center}")
        
             print("aspect ratio ", asp_ratio)
-            rel_dims = np.array([size, asp_ratio*size])
+            # rel_dims = np.array([size, asp_ratio*size])
+            rel_dims = np.array([size/(asp_ratio**0.5), (asp_ratio**0.5)*size])
             # rel_xy0 = np.array(rel_pos_center) - 0.5*np.array(rel_dims)
             rel_xy0 = rel_pos_center[dir] - 0.5*rel_dims
             print("relative position to a singular graph: ", rel_xy0)

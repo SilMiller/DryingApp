@@ -109,7 +109,7 @@ class PhysUnit(InputUnit):
         #self.inputraw_lstm = self.predictor.input_array(self.params, self.inputtime)
         self.inputraw_lstm = self.predictor.input_array_sets(self.param_sets, self.inputtime)
         
-        print("inputraw_lstm shape: ", self.inputraw_lstm.shape)
+        print("\n\n\n inputraw_lstm shape: ", self.inputraw_lstm.shape)
         print("inputraw_lstm (first part): ", self.inputraw_lstm[:,0:20,:])
         
         Ztest_transcombmulthtil_padded_mmsc = self.predictor.enc_cl_T_prediction(self.inputraw_lstm)
@@ -188,6 +188,7 @@ class PhysUnit(InputUnit):
         
     def avg_data(self): 
         self.meshplotx,self.meshploty=np.empty([self.inputraw_lstm.shape[0],30,60]),np.empty([self.inputraw_lstm.shape[0],30,60])
+        print(f"self.meshplotx shape: {self.meshplotx.shape}")
         for mshind in range(self.inputraw_lstm.shape[0]):
             linsptrialy=np.linspace(0,self.inputraw_lstm[(mshind),0,3]/100,30)
             linsptrialx=np.linspace(0,self.inputraw_lstm[(mshind),0,4]/200,60)
@@ -195,6 +196,8 @@ class PhysUnit(InputUnit):
         
         x_range = np.max(self.meshplotx[0]) - np.min(self.meshplotx[0])
         y_range = np.max(self.meshploty[0]) - np.min(self.meshploty[0])
+        print(f"self.meshplotx: {self.meshplotx}")
+        print(f"self.meshplotx: {self.meshplotx}")
         self.mesh_aspect_ratio = y_range / x_range if x_range > 0 else 1.0
         
         self.transmulthTtil_padded_avg,self.transmulthMtil_padded_avg=np.empty([self.inputraw_lstm.shape[0],1221]),np.empty([self.inputraw_lstm.shape[0],1221])

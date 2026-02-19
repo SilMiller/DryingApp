@@ -378,11 +378,17 @@ class PhysModel:
         inputtimesine = np.sin(inputtime)
         inputraw_lstm = np.empty([3, 1221, 8])
         
+        # print("still here")
+        
         for iind in range(3):  # Changed from range(1) to range(3)
             inputraw_lstmtemp = np.repeat(inputraw[iind:iind+1, :], 1221, axis=0)
+            
             inputraw_lstm[iind] = np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp, inputtime), axis=1), inputtimesq), axis=1), inputtimesine), axis=-1)
+            print("still here")
             if iind % 50 == 0:
                 print(iind)
+                
+        print(inputraw_lstm)
         
         return inputraw_lstm
   
