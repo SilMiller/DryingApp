@@ -172,67 +172,10 @@ class WarningBox(BoxLayout):
         super().__init__(**kwargs)
         self.ids.warning_label.text = warning_text
 
-
-
-class InputUnit(BoxLayout):
-    def __init__(self, use_radio_box=False, **kwargs):
-        super().__init__(**kwargs)
-        self.entry_widgets = []
-        
-        self.inputSlider = SimpleSlider()
-        self.add_widget(self.inputSlider)
-        self.options = RadioBoxFormat()
-        
-        # Setup widgets (to be overridden by subclasses)
-        self._setup_widgets()
-        
-        # Add entry widgets to layout
-        print(f"About to add widgets. entry_widgets = {self.entry_widgets}")
-        for widget in self.entry_widgets:
-            print(f"Adding widget: {type(widget)} - {widget}")
-            self.add_widget(widget)
-
-        # Create button layout
-        self.buttons = self._create_button_layout(use_radio_box)
-        self.add_widget(self.buttons)
-
-        self.bind(minimum_height=self.update_height)
-    
-    def _create_button_layout(self, use_radio_box):
-        """Create the button layout with optional radio box"""
-        buttons = BoxLayout(orientation="horizontal", size_hint_y=None, height=50)
-        
-        self.compute = ComputeButton()
-        
-        # Add radio box if specified
-        if use_radio_box and self.options:
-            buttons.add_widget(self.options)
-            self.space = Label()
-            buttons.add_widget(self.space)
-            self.options.size_hint_x = 0.3
-            self.space.size_hint_x = 0.05
-            self.compute.size_hint_x = 0.65
-            
-        
-        # Add compute button
-        
-        
-        self.compute.bind(on_press=self.on_compute_button)
-        buttons.add_widget(self.compute)
-        
-        return buttons
-    
-    def update_height(self, *args):
-        """Update the height to match minimum_height"""
-        self.height = self.minimum_height
-    
-    def _setup_widgets(self):
-        """Override this in subclasses to define entry_widgets"""
+class InputComputations:
+    def __init__(self):
         pass
-    
-    def on_compute_button(self, instance):
-        """Override this in subclasses"""
-        pass
+     
     
     def contour_plot(self, plot_type='T', tstind=730, clr="plasma", 
                  data=None, meshplotx=None, meshploty=None, 
@@ -387,37 +330,8 @@ class InputUnit(BoxLayout):
             getattr(self, widget_attr).draw()
             print(f"The {plot_type} contour graph has been updated")
         
-        return getattr(self, widget_attr)
-    
-    def dataToPlot(self): # gets replaced in subclasses 
-        self.c1 = self.inputSlider.ids.inslider.value
+        return getattr(self, widget_attr)     
         
-        self.x_values = np.logspace(-10, 3, 1000)  # 1000 points for smooth curve
-        # Calculate log(x) values
-        y_values = self.c1 * np.log10(self.x_values)
-        
-        return (y_values)
-    
-    def create_plots(self):
-        """Create the initial matplotlib plot"""
-        self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
-        y_values = self.dataToPlot()
-        # Create the plot
-        self.fig, self.ax = plt.subplots(figsize=(10, 8))
-        # Plot the main curve
-        self.ax.plot(self.x_values, y_values, 'b-', linewidth=2, label='log₁₀(x)')
-        self.ax.legend()
-        self.ax.grid(True, alpha=0.3)
-        self.ax.set_xlabel('x')
-        self.ax.set_ylabel('y')
-        
-        plt.tight_layout()
-        
-        # Create canvas and add to widget
-        self.canvas_widget = FigureCanvasKivyAgg(self.fig)
-        #self.add_widget(self.canvas_widget)
-        
-        return self.canvas_widget
         
     def make_rect(self, asp_ratio, axes, positions=['NW', 'NW'], size=0.2):  # this assumes that there are two plots side by side
         
@@ -465,6 +379,98 @@ class InputUnit(BoxLayout):
             axes[dir].add_patch(rect)
             print(f"rect and dot have been added to axis {dir}")
     
+
+class InputUnit(BoxLayout, InputComputations):
+    def __init__(self, use_radio_box=False, **kwargs):
+        super().__init__(**kwargs)
+        self.entry_widgets = []
+        
+        self.inputSlider = SimpleSlider()
+        self.add_widget(self.inputSlider)
+        self.options = RadioBoxFormat()
+        
+        # Setup widgets (to be overridden by subclasses)
+        self._setup_widgets()
+        
+        # Add entry widgets to layout
+        print(f"About to add widgets. entry_widgets = {self.entry_widgets}")
+        for widget in self.entry_widgets:
+            print(f"Adding widget: {type(widget)} - {widget}")
+            self.add_widget(widget)
+
+        # Create button layout
+        self.buttons = self._create_button_layout(use_radio_box)
+        self.add_widget(self.buttons)
+
+        self.bind(minimum_height=self.update_height)
+    
+    def _create_button_layout(self, use_radio_box):
+        """Create the button layout with optional radio box"""
+        buttons = BoxLayout(orientation="horizontal", size_hint_y=None, height=50)
+        
+        self.compute = ComputeButton()
+        
+        # Add radio box if specified
+        if use_radio_box and self.options:
+            buttons.add_widget(self.options)
+            self.space = Label()
+            buttons.add_widget(self.space)
+            self.options.size_hint_x = 0.3
+            self.space.size_hint_x = 0.05
+            self.compute.size_hint_x = 0.65
+            
+        
+        # Add compute button
+        
+        
+        self.compute.bind(on_press=self.on_compute_button)
+        buttons.add_widget(self.compute)
+        
+        return buttons
+    
+    def update_height(self, *args):
+        """Update the height to match minimum_height"""
+        self.height = self.minimum_height
+    
+    def _setup_widgets(self):
+        """Override this in subclasses to define entry_widgets"""
+        pass
+    
+    def on_compute_button(self, instance):
+        """Override this in subclasses"""
+        pass
+
+    
+    def dataToPlot(self): # gets replaced in subclasses 
+        self.c1 = self.inputSlider.ids.inslider.value
+        
+        self.x_values = np.logspace(-10, 3, 1000)  # 1000 points for smooth curve
+        # Calculate log(x) values
+        y_values = self.c1 * np.log10(self.x_values)
+        
+        return (y_values)
+    
+    def create_plots(self):
+        """Create the initial matplotlib plot"""
+        self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
+        y_values = self.dataToPlot()
+        # Create the plot
+        self.fig, self.ax = plt.subplots(figsize=(10, 8))
+        # Plot the main curve
+        self.ax.plot(self.x_values, y_values, 'b-', linewidth=2, label='log₁₀(x)')
+        self.ax.legend()
+        self.ax.grid(True, alpha=0.3)
+        self.ax.set_xlabel('x')
+        self.ax.set_ylabel('y')
+        
+        plt.tight_layout()
+        
+        # Create canvas and add to widget
+        self.canvas_widget = FigureCanvasKivyAgg(self.fig)
+        #self.add_widget(self.canvas_widget)
+        
+        return self.canvas_widget
+
     def update_plots(self, instance=None):
         
         y_values = self.dataToPlot()
