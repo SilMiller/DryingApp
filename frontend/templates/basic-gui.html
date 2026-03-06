@@ -23,6 +23,22 @@
     <!-- Regular MDB theme -->
     
 	<link rel="stylesheet" href="{{ url_for('static', filename='css/mdb.min.css') }}" />
+	<style>
+	  /* Case button base: outlined with case color */
+	  .btn-case1 { color: #e05252; border-color: #e05252; background: transparent; }
+	  .btn-case2 { color: #52b4e0; border-color: #52b4e0; background: transparent; }
+	  .btn-case3 { color: #7be052; border-color: #7be052; background: transparent; }
+
+	  /* Case button checked: filled with case color */
+	  .btn-check:checked + .btn-case1 { background-color: #e05252; border-color: #e05252; color: #fff; }
+	  .btn-check:checked + .btn-case2 { background-color: #52b4e0; border-color: #52b4e0; color: #fff; }
+	  .btn-check:checked + .btn-case3 { background-color: #7be052; border-color: #7be052; color: #000; }
+
+	  /* Hover states */
+	  .btn-case1:hover { background-color: #e0525233; }
+	  .btn-case2:hover { background-color: #52b4e033; }
+	  .btn-case3:hover { background-color: #7be05233; }
+	</style>
   </head>
   <body data-mdb-theme="dark">
     <!-- Start your project here-->
@@ -33,19 +49,39 @@
           <section>
             <div class="text-center">
               <h4><strong>Input elements</strong></h4>
-
             </div>
             <!--Grid row-->
             <div class="row align-items-center">
 
-              <!-- Label column -->
+              <!-- Label + case values column -->
               <div class="col-auto">
                 <div class="d-flex flex-column gap-3">
-                  <label class="form-label mb-0 text-nowrap" for="customRange1">Drying temperature (C)</label>
-                  <label class="form-label mb-0 text-nowrap" for="customRange2">RH (%)</label>
-                  <label class="form-label mb-0 text-nowrap" for="customRange3">Heat transfer coeff (W/m²K)</label>
-                  <label class="form-label mb-0 text-nowrap" for="customRange4">Thickness (cm)</label>
-                  <label class="form-label mb-0 text-nowrap" for="customRange5">Width (cm)</label>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-nowrap" style="min-width:180px">Drying temperature (C):</span>
+                 
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-nowrap" style="min-width:180px">RH (%):</span>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-nowrap" style="min-width:180px">Heat transfer coeff (W/m²K):</span>
+                    
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-nowrap" style="min-width:180px">Thickness (cm):</span>
+                   
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-nowrap" style="min-width:180px">Width (cm):</span>
+                    
+                  </div>
+
+                  
                 </div>
               </div>
 
@@ -79,19 +115,76 @@
                   <div class="range flex-grow-1" data-mdb-range-init>
                     <input type="range" class="form-range" min="2.0" max="7.0" step="0.1" value="4.0" id="customRange5" />
                   </div>
-                  <output for="customRange5" id="rangeValue5" aria-hidden="true" class="col-auto text-nowrap"></output>
+				  <output for="customRange5" id="rangeValue5" aria-hidden="true" class="col-auto text-nowrap"></output>
+                 
                 </div>
               </div>
 			  
-			  <div class="col">
-			    <div class="mt-4 text-center">
-				  <button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
-				  <p class="mt-2">Result: <strong id="result">—</strong></p>
+			  <!-- Label + case values column -->
+              <div class="col-auto">
+                <div class="d-flex flex-column gap-3">
+
+                  <div class="d-flex align-items-center gap-2">
+                    
+                    <span class="case-value text-nowrap" data-range="customRange1" data-case="1" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange1" data-case="2" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange1" data-case="3" style="min-width:2.5rem; text-align:right"></span>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    
+                    <span class="case-value text-nowrap" data-range="customRange2" data-case="1" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange2" data-case="2" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange2" data-case="3" style="min-width:2.5rem; text-align:right"></span>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    
+                    <span class="case-value text-nowrap" data-range="customRange3" data-case="1" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange3" data-case="2" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange3" data-case="3" style="min-width:2.5rem; text-align:right"></span>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    
+                    <span class="case-value text-nowrap" data-range="customRange4" data-case="1" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange4" data-case="2" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange4" data-case="3" style="min-width:2.5rem; text-align:right"></span>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                   
+                    <span class="case-value text-nowrap" data-range="customRange5" data-case="1" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange5" data-case="2" style="min-width:2.5rem; text-align:right"></span>
+                    <span class="case-value text-nowrap" data-range="customRange5" data-case="3" style="min-width:2.5rem; text-align:right"></span>
+                  </div>
+
+				<!-- Which case radio buttons -->
+				<div class="d-flex align-items-center gap-2 mt-2">
+				  <span class="text-nowrap me-2">Which case?</span>
+				  <div class="btn-group" role="group">
+					<input type="radio" class="btn-check" name="caseSelect" id="case1" value="1" autocomplete="off" checked>
+					<label class="btn btn-case1" for="case1">1</label>
+					<input type="radio" class="btn-check" name="caseSelect" id="case2" value="2" autocomplete="off">
+					<label class="btn btn-case2" for="case2">2</label>
+					<input type="radio" class="btn-check" name="caseSelect" id="case3" value="3" autocomplete="off">
+					<label class="btn btn-case3" for="case3">3</label>
+				  </div>
 				</div>
-			  </div>
+
+                </div>
+              </div>
+
+              <!-- Compute column -->
+              <div class="col">
+                <div class="mt-4 text-center">
+                  <button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
+                  <p class="mt-2">Result: <strong id="result">—</strong></p>
+                </div>
+              </div>
 
             </div>
-		
+
           </section>
           <hr class="my-5" />
         </section>
@@ -103,6 +196,59 @@
     <script type="text/javascript" src="js/mdb.umd.min.js"></script>
     <!-- Custom scripts -->
     <script type="text/javascript">
+
+      // Per-case highlight colors
+      const caseColors = { 1: '#e05252', 2: '#52b4e0', 3: '#7be052' };
+
+      // Stored values per case per range: caseData[caseNum][rangeId] = value
+      const caseData = { 1: {}, 2: {}, 3: {} };
+
+      // Track active case
+      let activeCase = 1;
+
+      function getActiveCase() {
+        return parseInt(document.querySelector('input[name="caseSelect"]:checked').value);
+      }
+
+      // Initialize caseData with default slider values for all cases
+      for (let i = 1; i <= 5; i++) {
+        const val = document.getElementById(`customRange${i}`).value;
+        caseData[1][`customRange${i}`] = val;
+        caseData[2][`customRange${i}`] = val;
+        caseData[3][`customRange${i}`] = val;
+      }
+
+      // Update all case-value spans for a given rangeId
+      function updateCaseValueSpans(rangeId) {
+        for (let c = 1; c <= 3; c++) {
+          const span = document.querySelector(`.case-value[data-range="${rangeId}"][data-case="${c}"]`);
+          if (span) {
+            span.textContent = caseData[c][rangeId] ?? '';
+            span.style.color = (c === activeCase) ? caseColors[c] : '';
+            span.style.fontWeight = (c === activeCase) ? 'bold' : '';
+          }
+        }
+      }
+
+      // Refresh highlights across all spans (called on case switch)
+      function refreshAllHighlights() {
+        for (let i = 1; i <= 5; i++) {
+          updateCaseValueSpans(`customRange${i}`);
+        }
+      }
+
+      // Load the active case's stored values into the sliders
+      function loadCaseIntoSliders(caseNum) {
+        for (let i = 1; i <= 5; i++) {
+          const rangeId = `customRange${i}`;
+          const slider = document.getElementById(rangeId);
+          if (slider && caseData[caseNum][rangeId] !== undefined) {
+            slider.value = caseData[caseNum][rangeId];
+            document.getElementById(`rangeValue${i}`).textContent = slider.value;
+          }
+        }
+      }
+
       function bindRangeToOutput(rangeId, outputId) {
         const rangeInput = document.getElementById(rangeId);
         const rangeOutput = document.getElementById(outputId);
@@ -113,27 +259,40 @@
         rangeOutput.textContent = rangeInput.value;
         rangeInput.addEventListener('input', function() {
           rangeOutput.textContent = this.value;
+          // Save value to active case
+          caseData[activeCase][rangeId] = this.value;
+          updateCaseValueSpans(rangeId);
         });
       }
 
-	  // Add one call per range/output pair:
+      // Bind sliders
       for (let i = 1; i <= 5; i++) {
         bindRangeToOutput(`customRange${i}`, `rangeValue${i}`);
       }
-	  
-	  async function computeResult() {
-		const temp = parseFloat(document.getElementById("customRange1").value);
-		const rh   = parseFloat(document.getElementById("customRange2").value);
 
-		const response = await fetch("/compute", {
-		  method: "POST",
-		  headers: { "Content-Type": "application/json" },
-		  body: JSON.stringify({ temp, rh })
-		});
+      // Initial render of all case value spans
+      refreshAllHighlights();
 
-		const data = await response.json();
-		document.getElementById("result").textContent = data.result.toFixed(2);
-	  }
+      // Handle case switching
+      document.querySelectorAll('input[name="caseSelect"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+          activeCase = parseInt(this.value);
+          loadCaseIntoSliders(activeCase);
+          refreshAllHighlights();
+        });
+      });
+
+      async function computeResult() {
+        const temp = parseFloat(document.getElementById("customRange1").value);
+        const rh   = parseFloat(document.getElementById("customRange2").value);
+        const response = await fetch("/compute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ temp, rh })
+        });
+        const data = await response.json();
+        document.getElementById("result").textContent = data.result.toFixed(2);
+      }
     </script>
   </body>
 </html>
