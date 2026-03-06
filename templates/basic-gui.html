@@ -180,6 +180,7 @@
                 <div class="mt-4 text-center">
                   <button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
                   <p class="mt-2">Result: <strong id="result">—</strong></p>
+				  <img id="plot-img" src="" alt="" style="display:none; max-width:100%; margin-top:1rem;" />
                 </div>
               </div>
 
@@ -315,7 +316,10 @@
 		});
 
 		const result = await response.json();
-		document.getElementById("result").textContent = JSON.stringify(result.result);
+		const img = document.getElementById("plot-img");
+		img.src = "data:image/png;base64," + result.plot;
+		img.style.display = "block";
+		document.getElementById("result").textContent = result.status;
       }
 	  
 
