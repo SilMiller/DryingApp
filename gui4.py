@@ -5,9 +5,9 @@ Config.set('kivy', 'log_level', 'debug')
 import kivy.app as ky
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-import matplotlib.pyplot as plt
 from kivy_garden.matplotlib import FigureCanvasKivyAgg
 
+import matplotlib.pyplot as plt
 import numpy as np
 from numpy.random import default_rng
 import scipy 
@@ -19,6 +19,7 @@ import time
 from functools import wraps
 
 from safety import BactUnit
+from computations_graphs import PhysComputations
 from loadwclasses import NDStandardScaler, PhysModel
 from components import WrappingLabel, ComputeButton, LockBox, RadioBoxFormat, SimpleSlider, slider_format, number_input_format, WarningBox, InputUnit, ScalableLeftSide, GraphTab, RightSide
 from kivy.lang import Builder
@@ -27,36 +28,8 @@ Builder.load_file("rules17.kv")
 
 runnable = True
 
-class PhysComputations:
-    def __init__(self):
-        pass
-        
-        
-    def preload_files(self):
-        self.predictor = PhysModel()
-        
 
-    def predict_T_cl(self, multi_data):
-        
-        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
-                       
-        #self.inputraw_lstm = self.predictor.input_array(self.params, self.inputtime)
-        self.inputraw_lstm = self.predictor.input_array_sets(multi_data, self.inputtime)
-        
-        print("\n\n\n inputraw_lstm shape: ", self.inputraw_lstm.shape)
-        print("inputraw_lstm (first part): ", self.inputraw_lstm[:,0:20,:])
-        
-        Ztest_transcombmulthtil_padded_mmsc = self.predictor.enc_cl_T_prediction(self.inputraw_lstm)
-           
-        
-        self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
-        self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
-
-        self.num_sets = self.inputraw_lstm.shape[0]      
-    
-    
-
-class PhysUnit(InputUnit):        
+class PhysUnit(InputUnit, PhysComputations):        
     def __init__(self, **kwargs):
         # Pass use_radio_box=True to enable radio box
         super().__init__(use_radio_box=True, **kwargs)
@@ -127,208 +100,28 @@ class PhysUnit(InputUnit):
     
     def predict_T_cl(self):
         
-        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
-        self.params = self.process_data()
+        
         self.param_sets = self.process_multi_data()
         print("shape: ", self.param_sets.shape)
-               
-        #self.inputraw_lstm = self.predictor.input_array(self.params, self.inputtime)
-        self.inputraw_lstm = self.predictor.input_array_sets(self.param_sets, self.inputtime)
         
-        print("\n\n\n inputraw_lstm shape: ", self.inputraw_lstm.shape)
-        print("inputraw_lstm (first part): ", self.inputraw_lstm[:,0:20,:])
-        
-        Ztest_transcombmulthtil_padded_mmsc = self.predictor.enc_cl_T_prediction(self.inputraw_lstm)
-           
-        
-        self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
-        self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
-
-        self.num_sets = self.inputraw_lstm.shape[0]
-        
-    def predict_u1_u2(self): 
-        self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)
-    
+        PhysComputations.predict_T_cl(self, self.param_sets)
+             
     def midpoint_plots(self):
+        PhysComputations.midpoint_plots(self)
 
-        
-        # Create the plot
-        self.mdptT = np.empty([self.inputraw_lstm.shape[0], 1221])
-        self.mdptT = self.transmulthTtil_padded_dec[:,:,14, 0]
-        print(self.mdptT)
-        
-        self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
-        self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
-        print(self.mdptcl)
-
-        
-        self.figpnt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axespnt = [self.figpnt.add_subplot(gs[0]), self.figpnt.add_subplot(gs[1])]
-        
-        colors = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # Initialize lists to store all plot objects
-        self.pntpltT = []
-        self.pntpltcl = []
-        
-        for i in range(self.inputraw_lstm.shape[0]):
-            # plot() returns a list, so we append the first element [0]
-            pltT = self.axespnt[0].plot(self.inputtime/3600, self.mdptT[i]-273.15, 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            pltcl = self.axespnt[1].plot(self.inputtime/3600, self.mdptcl[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            
-            self.pntpltT.append(pltT[0])  # Append the Line2D object
-            self.pntpltcl.append(pltcl[0])
-
-
-        self.axespnt[0].set_xlabel(r'Time (hr)')
-        self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        self.axespnt[0].set_title('Mid point temperature vs time')
-        self.axespnt[1].set_xlabel(r'Time (hr)')
-        self.axespnt[1].set_ylabel(r'Moisture concentration $\left(\frac{mol}{m^3}\right)$')
-        self.axespnt[1].set_title('Mid point water concentration vs time')
-        self.axespnt[0].legend()
-        self.axespnt[1].legend()
-
-        self.make_rect(0.5, self.axespnt, ['SE', 'no'], 0.2)
 
         self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figpnt)
         #self.add_widget(self.canvas_widget)
         return self.midpoint_plots_widget
-        
-        
 
-        
-    def avg_data(self): 
-        self.meshplotx,self.meshploty=np.empty([self.inputraw_lstm.shape[0],30,60]),np.empty([self.inputraw_lstm.shape[0],30,60])
-        print(f"self.meshplotx shape: {self.meshplotx.shape}")
-        for mshind in range(self.inputraw_lstm.shape[0]):
-            linsptrialy=np.linspace(0,self.inputraw_lstm[(mshind),0,3]/100,30)
-            linsptrialx=np.linspace(0,self.inputraw_lstm[(mshind),0,4]/200,60)
-            self.meshplotx[mshind],self.meshploty[mshind]=np.meshgrid(linsptrialx,linsptrialy)
-        
-        x_range = np.max(self.meshplotx[0]) - np.min(self.meshplotx[0])
-        y_range = np.max(self.meshploty[0]) - np.min(self.meshploty[0])
-        print(f"self.meshplotx: {self.meshplotx}")
-        print(f"self.meshplotx: {self.meshplotx}")
-        self.mesh_aspect_ratio = y_range / x_range if x_range > 0 else 1.0
-        
-        self.transmulthTtil_padded_avg,self.transmulthMtil_padded_avg=np.empty([self.inputraw_lstm.shape[0],1221]),np.empty([self.inputraw_lstm.shape[0],1221])
-        
- 
-        for csind in range(self.inputraw_lstm.shape[0]):
-            area=scipy.integrate.simpson(scipy.integrate.simpson(np.ones_like(self.meshplotx[csind]), self.meshploty[csind], axis=0), self.meshplotx[csind,0], axis=0)
-            for tind in range(1221):
-     
-                self.transmulthTtil_padded_avg[csind,tind]=scipy.integrate.simpson(scipy.integrate.simpson(self.transmulthTtil_padded_dec[csind,tind], self.meshploty[csind], axis=0), self.meshplotx[csind,0], axis=0)/area
-               
-                self.transmulthMtil_padded_avg[csind,tind]=scipy.integrate.simpson(scipy.integrate.simpson(self.transmulthcltil_padded_dec[csind,tind]*0.018/(0.12*1596), self.meshploty[csind], axis=0), self.meshplotx[csind,0], axis=0)/area
-               
-            print(csind)
     
     def avg_plots(self):
-
         self.graphTab=BoxLayout(orientation='vertical', size_hint=(1, 0.1))
-      
-        self.figavplt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figavplt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axesav = [self.figavplt.add_subplot(gs[0]), self.figavplt.add_subplot(gs[1])]
-      
-        # self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
-        
-        colors = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # Initialize lists to store all plot objects
-        self.avpltT = []
-        self.avpltcl = []
-        
-        for i in range(self.inputraw_lstm.shape[0]):
-            # plot() returns a list, so we append the first element [0]
-            pltT = self.axesav[0].plot(self.inputtime/3600, self.transmulthTtil_padded_avg[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            pltcl = self.axesav[1].plot(self.inputtime/3600, self.transmulthMtil_padded_avg[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            
-            self.avpltT.append(pltT[0])  # Append the Line2D object
-            self.avpltcl.append(pltcl[0])
-        
-        
-        #self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
-        self.axesav[0].set_xlabel(r'Time(hr)')
-        self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        self.axesav[0].set_title('Average temperature vs time')
-        #self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
-        self.axesav[1].set_xlabel(r'Time(hr)')
-        self.axesav[1].set_ylabel(r'Moisture content (db)')
-        self.axesav[1].set_title('Moisture content(db) vs time')
-        
-        self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
-        
-        #plt.tight_layout()
-        
-        # Create canvas and add to widget
+        PhysComputations.avg_plots(self)
         self.avg_plots_widget = FigureCanvasKivyAgg(self.figavplt)
         #self.add_widget(self.canvas_widget)
         return self.avg_plots_widget
     
-    def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma"):
-        
-        
-        # Scale data
-        if plot_type == 'T':
-            data = self.transmulthTtil_padded_dec
-            data = data - 273.15
-            offset = 0  # Convert K to C for temperature
-            # def scale(data): 
-                # return data -273.15
-            
-        elif plot_type == 'M':
-            data = self.transmulthcltil_padded_dec  # or whatever your cl data is called
-            data = data*0.018/(0.12*1596)
-            offset = 0  # No conversion needed
-            # def scale(data): 
-                # return data*0.018/(0.12*1596)
-
-        else:
-            raise ValueError(f"Unknown plot_type: {plot_type}")
-        
-        meshplotx = self.meshplotx
-        meshploty = self.meshploty
-        u1_result = self.u1_result
-        u2_result = self.u2_result
-        
-        return self.contour_plot(plot_type, tstind, clr, data, meshplotx, meshploty, u1_result, u2_result)
-
-    # Then call it like:
-    def T_contour_data(self, tstind):
-        return self.phys_contour_plots('T',tstind, clr="plasma")
-
-    def cl_contour_data(self, tstind):
-        return self.phys_contour_plots('M',tstind, clr="viridis")
  
     def update_plots(self, instance=None):
  
@@ -380,6 +173,7 @@ class PhysUnit(InputUnit):
         #self.compute.is_loading = True
         
         self.predict_T_cl() #updates the prediction results
+        self.predict_u1_u2()
         self.avg_data() #updates the data that needs to be plotted
         
         

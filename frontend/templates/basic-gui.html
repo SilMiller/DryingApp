@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <meta http-equiv="x-ua-compatible" content="ie=edge" />
+    <title>Material Design for Bootstrap</title>
+    <!-- MDB icon -->
+    <link rel="icon" href="img/mdb-favicon.ico" type="image/x-icon" />
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <!-- Google Fonts Roboto -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
+    />
+    <!-- Regular MDB theme -->
+    
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/mdb.min.css') }}" />
+  </head>
+  <body data-mdb-theme="dark">
+    <!-- Start your project here-->
+    <div class="container my-5">
+      <!-- Section: Components -->
+      <section class="">
+        <section id="demo" class="">
+          <section>
+            <div class="text-center">
+              <h4><strong>Input elements</strong></h4>
+
+            </div>
+            <!--Grid row-->
+            <div class="row align-items-center">
+
+              <!-- Label column -->
+              <div class="col-auto">
+                <div class="d-flex flex-column gap-3">
+                  <label class="form-label mb-0 text-nowrap" for="customRange1">Drying temperature (C)</label>
+                  <label class="form-label mb-0 text-nowrap" for="customRange2">RH (%)</label>
+                  <label class="form-label mb-0 text-nowrap" for="customRange3">Heat transfer coeff (W/m²K)</label>
+                  <label class="form-label mb-0 text-nowrap" for="customRange4">Thickness (cm)</label>
+                  <label class="form-label mb-0 text-nowrap" for="customRange5">Width (cm)</label>
+                </div>
+              </div>
+
+              <!-- Sliders column -->
+              <div class="col">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <div class="range flex-grow-1" data-mdb-range-init>
+                    <input type="range" class="form-range" min="40" max="75" step="1" value="60" id="customRange1" />
+                  </div>
+                  <output for="customRange1" id="rangeValue1" aria-hidden="true" class="col-auto text-nowrap"></output>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <div class="range flex-grow-1" data-mdb-range-init>
+                    <input type="range" class="form-range" min="0.1" max="10.0" step="0.1" value="1.0" id="customRange2" />
+                  </div>
+                  <output for="customRange2" id="rangeValue2" aria-hidden="true" class="col-auto text-nowrap"></output>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <div class="range flex-grow-1" data-mdb-range-init>
+                    <input type="range" class="form-range" min="15" max="75" step="1" value="40" id="customRange3" />
+                  </div>
+                  <output for="customRange3" id="rangeValue3" aria-hidden="true" class="col-auto text-nowrap"></output>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <div class="range flex-grow-1" data-mdb-range-init>
+                    <input type="range" class="form-range" min="0.5" max="3" step="0.1" value="1" id="customRange4" />
+                  </div>
+                  <output for="customRange4" id="rangeValue4" aria-hidden="true" class="col-auto text-nowrap"></output>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="range flex-grow-1" data-mdb-range-init>
+                    <input type="range" class="form-range" min="2.0" max="7.0" step="0.1" value="4.0" id="customRange5" />
+                  </div>
+                  <output for="customRange5" id="rangeValue5" aria-hidden="true" class="col-auto text-nowrap"></output>
+                </div>
+              </div>
+			  
+			  <div class="col">
+			    <div class="mt-4 text-center">
+				  <button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
+				  <p class="mt-2">Result: <strong id="result">—</strong></p>
+				</div>
+			  </div>
+
+            </div>
+		
+          </section>
+          <hr class="my-5" />
+        </section>
+      </section>
+      <!-- Section: Components -->
+    </div>
+    <!-- End your project here-->
+    <!-- MDB -->
+    <script type="text/javascript" src="js/mdb.umd.min.js"></script>
+    <!-- Custom scripts -->
+    <script type="text/javascript">
+      function bindRangeToOutput(rangeId, outputId) {
+        const rangeInput = document.getElementById(rangeId);
+        const rangeOutput = document.getElementById(outputId);
+        if (!rangeInput || !rangeOutput) {
+          console.warn(`bindRangeToOutput: could not find elements for rangeId="${rangeId}", outputId="${outputId}"`);
+          return;
+        }
+        rangeOutput.textContent = rangeInput.value;
+        rangeInput.addEventListener('input', function() {
+          rangeOutput.textContent = this.value;
+        });
+      }
+
+	  // Add one call per range/output pair:
+      for (let i = 1; i <= 5; i++) {
+        bindRangeToOutput(`customRange${i}`, `rangeValue${i}`);
+      }
+	  
+	  async function computeResult() {
+		const temp = parseFloat(document.getElementById("customRange1").value);
+		const rh   = parseFloat(document.getElementById("customRange2").value);
+
+		const response = await fetch("/compute", {
+		  method: "POST",
+		  headers: { "Content-Type": "application/json" },
+		  body: JSON.stringify({ temp, rh })
+		});
+
+		const data = await response.json();
+		document.getElementById("result").textContent = data.result.toFixed(2);
+	  }
+    </script>
+  </body>
+</html>
