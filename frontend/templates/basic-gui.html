@@ -193,7 +193,7 @@
     </div>
     <!-- End your project here-->
     <!-- MDB -->
-    <script type="text/javascript" src="js/mdb.umd.min.js"></script>
+    <script type="text/javascript" src="{{ url_for('static', filename='js/mdb.umd.min.js') }}"></script>
     <!-- Custom scripts -->
     <script type="text/javascript">
 
@@ -282,17 +282,43 @@
         });
       });
 
-      async function computeResult() {
-        const temp = parseFloat(document.getElementById("customRange1").value);
-        const rh   = parseFloat(document.getElementById("customRange2").value);
+      <!-- async function computeResult() { -->
+        <!-- const temp = parseFloat(document.getElementById("customRange1").value); -->
+        <!-- const rh   = parseFloat(document.getElementById("customRange2").value); -->
+        <!-- const response = await fetch("/compute", { -->
+          <!-- method: "POST", -->
+          <!-- headers: { "Content-Type": "application/json" }, -->
+          <!-- body: JSON.stringify({ temp, rh }) -->
+        <!-- }); -->
+        <!-- const data = await response.json(); -->
+        <!-- document.getElementById("result").textContent = data.result.toFixed(2); -->
+      <!-- } -->
+	        
+	  async function computeResult() {
+	    const spans = document.querySelectorAll('.case-value');
+
+		// Find the number of cases and ranges dynamically
+		const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
+		const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
+
+		const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
+
+		spans.forEach(span => {
+			const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
+			const caseIdx  = parseInt(span.dataset.case) - 1;
+			data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
+		});
         const response = await fetch("/compute", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ temp, rh })
-        });
-        const data = await response.json();
-        document.getElementById("result").textContent = data.result.toFixed(2);
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ data })
+		});
+
+		const result = await response.json();
+		document.getElementById("result").textContent = JSON.stringify(result.result);
       }
+	  
+
     </script>
   </body>
 </html>
