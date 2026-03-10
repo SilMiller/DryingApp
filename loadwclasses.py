@@ -1,3 +1,5 @@
+import sys
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -13,6 +15,8 @@ import tensorflow as tf
 from typing import Optional, Tuple
 
 # Custom layers for Tensorflow model (regressor)
+
+sys.modules['__main__'].NDStandardScaler = None  # Will be set after class definition
 
 register_keras_serializable = tf.keras.utils.register_keras_serializable
 
@@ -266,6 +270,8 @@ class NDStandardScaler(TransformerMixin):
         X = self._scaler.inverse_transform(X, **kwargs)
         X = self._reshape(X)
         return X
+
+sys.modules['__main__'].NDStandardScaler = NDStandardScaler
 
 @tf.keras.utils.register_keras_serializable()
 class WeightedCombinedLoss(tf.keras.losses.Loss):
