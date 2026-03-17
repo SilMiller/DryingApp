@@ -271,11 +271,7 @@ class NDStandardScaler(TransformerMixin):
         X = self._reshape(X)
         return X
 
-
-if __name__ != '__main__':
-    # Running under Gunicorn or similar
-    import loadwclasses
-    sys.modules['__main__'].NDStandardScaler = loadwclasses.NDStandardScaler
+sys.modules['__main__'].NDStandardScaler = NDStandardScaler
 
 @tf.keras.utils.register_keras_serializable()
 class WeightedCombinedLoss(tf.keras.losses.Loss):
