@@ -1,3 +1,6 @@
+print("=" * 50, flush=True)
+print("COMPUTATIONS_GRAPHS.PY IS LOADING", flush=True)
+print("=" * 50, flush=True)
 
 import matplotlib.pyplot as plt
 import numpy as np
