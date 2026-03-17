@@ -446,7 +446,7 @@ def compute():
         multi_data_np = np.array(multi_data, dtype=float)
         print("Received multi_data shape:", multi_data_np.shape)
 
-        
+        phys.preload_files()
         phys.predict_T_cl(multi_data_np)
 
         fig = phys.midpoint_plots()
@@ -467,7 +467,7 @@ def compute():
         return jsonify({"status": "error", "message": str(e)}), 500
         
 phys = PhysComputations()
-phys.preload_files()
+# phys.preload_files()
 if __name__ == "__main__":
     app.run(debug=True)
     
