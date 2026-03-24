@@ -53,7 +53,7 @@
             <!--Grid row-->
             <div class="row align-items-center">
 
-              <!-- Label + case values column -->
+              <!-- Label column -->
               <div class="col-auto">
                 <div class="d-flex flex-column gap-3">
 
@@ -181,6 +181,8 @@
                   <button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
                   <p class="mt-2">Result: <strong id="result">—</strong></p>
 				  <img id="plot-img" src="" alt="" style="display:none; max-width:100%; margin-top:1rem;" />
+				  <div id="plot-container-T"></div>
+				  <div id="plot-container-M"></div>
                 </div>
               </div>
 
@@ -196,132 +198,8 @@
     <!-- MDB -->
     <script type="text/javascript" src="{{ url_for('static', filename='js/mdb.umd.min.js') }}"></script>
     <!-- Custom scripts -->
-    <script type="text/javascript">
-
-      // Per-case highlight colors
-      const caseColors = { 1: '#e05252', 2: '#52b4e0', 3: '#7be052' };
-
-      // Stored values per case per range: caseData[caseNum][rangeId] = value
-      const caseData = { 1: {}, 2: {}, 3: {} };
-
-      // Track active case
-      let activeCase = 1;
-
-      function getActiveCase() {
-        return parseInt(document.querySelector('input[name="caseSelect"]:checked').value);
-      }
-
-      // Initialize caseData with default slider values for all cases
-      for (let i = 1; i <= 5; i++) {
-        const val = document.getElementById(`customRange${i}`).value;
-        caseData[1][`customRange${i}`] = val;
-        caseData[2][`customRange${i}`] = val;
-        caseData[3][`customRange${i}`] = val;
-      }
-
-      // Update all case-value spans for a given rangeId
-      function updateCaseValueSpans(rangeId) {
-        for (let c = 1; c <= 3; c++) {
-          const span = document.querySelector(`.case-value[data-range="${rangeId}"][data-case="${c}"]`);
-          if (span) {
-            span.textContent = caseData[c][rangeId] ?? '';
-            span.style.color = (c === activeCase) ? caseColors[c] : '';
-            span.style.fontWeight = (c === activeCase) ? 'bold' : '';
-          }
-        }
-      }
-
-      // Refresh highlights across all spans (called on case switch)
-      function refreshAllHighlights() {
-        for (let i = 1; i <= 5; i++) {
-          updateCaseValueSpans(`customRange${i}`);
-        }
-      }
-
-      // Load the active case's stored values into the sliders
-      function loadCaseIntoSliders(caseNum) {
-        for (let i = 1; i <= 5; i++) {
-          const rangeId = `customRange${i}`;
-          const slider = document.getElementById(rangeId);
-          if (slider && caseData[caseNum][rangeId] !== undefined) {
-            slider.value = caseData[caseNum][rangeId];
-            document.getElementById(`rangeValue${i}`).textContent = slider.value;
-          }
-        }
-      }
-
-      function bindRangeToOutput(rangeId, outputId) {
-        const rangeInput = document.getElementById(rangeId);
-        const rangeOutput = document.getElementById(outputId);
-        if (!rangeInput || !rangeOutput) {
-          console.warn(`bindRangeToOutput: could not find elements for rangeId="${rangeId}", outputId="${outputId}"`);
-          return;
-        }
-        rangeOutput.textContent = rangeInput.value;
-        rangeInput.addEventListener('input', function() {
-          rangeOutput.textContent = this.value;
-          // Save value to active case
-          caseData[activeCase][rangeId] = this.value;
-          updateCaseValueSpans(rangeId);
-        });
-      }
-
-      // Bind sliders
-      for (let i = 1; i <= 5; i++) {
-        bindRangeToOutput(`customRange${i}`, `rangeValue${i}`);
-      }
-
-      // Initial render of all case value spans
-      refreshAllHighlights();
-
-      // Handle case switching
-      document.querySelectorAll('input[name="caseSelect"]').forEach(radio => {
-        radio.addEventListener('change', function() {
-          activeCase = parseInt(this.value);
-          loadCaseIntoSliders(activeCase);
-          refreshAllHighlights();
-        });
-      });
-
-      <!-- async function computeResult() { -->
-        <!-- const temp = parseFloat(document.getElementById("customRange1").value); -->
-        <!-- const rh   = parseFloat(document.getElementById("customRange2").value); -->
-        <!-- const response = await fetch("/compute", { -->
-          <!-- method: "POST", -->
-          <!-- headers: { "Content-Type": "application/json" }, -->
-          <!-- body: JSON.stringify({ temp, rh }) -->
-        <!-- }); -->
-        <!-- const data = await response.json(); -->
-        <!-- document.getElementById("result").textContent = data.result.toFixed(2); -->
-      <!-- } -->
-	        
-	  async function computeResult() {
-	    const spans = document.querySelectorAll('.case-value');
-
-		// Find the number of cases and ranges dynamically
-		const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
-		const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
-
-		const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
-
-		spans.forEach(span => {
-			const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
-			const caseIdx  = parseInt(span.dataset.case) - 1;
-			data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
-		});
-        const response = await fetch("/compute", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ data })
-		});
-
-		const result = await response.json();
-		const img = document.getElementById("plot-img");
-		img.src = "data:image/png;base64," + result.plot;
-		img.style.display = "block";
-		document.getElementById("result").textContent = result.status;
-      }
-	  
+	<script type="text/javascript" src="{{ url_for('static', filename='js/glue.js') }}"></script>
+    
 
     </script>
   </body>

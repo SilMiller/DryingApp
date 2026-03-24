@@ -2,11 +2,13 @@ print("=" * 50, flush=True)
 print("COMPUTATIONS_GRAPHS.PY IS LOADING", flush=True)
 print("=" * 50, flush=True)
 
+
+import matplotlib as mpl
+mpl.use('Agg')  # Must be set before any other matplotlib imports
 import matplotlib.pyplot as plt
 import numpy as np
 from numpy.random import default_rng
 import scipy 
-import matplotlib as mpl
 from matplotlib import gridspec
 import matplotlib.patches as patches
 import io, base64
@@ -27,162 +29,146 @@ class InputComputations:
     def __init__(self):
         pass
      
-    
-    def contour_plot(self, plot_type='T', tstind=730, clr="plasma", 
-                 data=None, meshplotx=None, meshploty=None, 
-                 u1_result=None, u2_result=None):
-           
+    def _build_contour_figure(self, plot_type='T', tstind=730, clr="plasma",
+                               data=None, meshplotx=None, meshploty=None,
+                               u1_result=None, u2_result=None):
+        """Builds and returns the matplotlib Figure. Backend-agnostic."""
+        
         plot_unit = '(°C)' if (plot_type == 'T') else ('(db)' if plot_type == 'M' else "")
-        
         colors = ['r', 'b', 'g']
-        
+
         fig_attr = 'figcon' + plot_type
         ax_attr = 'axcon' + plot_type
-        widget_attr = 'cont' + plot_type + '_widget'
         con_attr = 'con' + plot_type
         dispcon_attr = 'dispcon' + plot_type
-        cbar_attr = 'cbar' + plot_type        
-             
-        # Get number of datasets
+        cbar_attr = 'cbar' + plot_type
+
         num_datasets = len(data)
-        
-        # Calculate the aspect ratio of the mesh data to determine appropriate figure height
-        # Use the first dataset to determine aspect ratio
         x_range = np.max(meshplotx[0]) - np.min(meshplotx[0])
         y_range = np.max(meshploty[0]) - np.min(meshploty[0])
         mesh_aspect_ratio = y_range / x_range if x_range > 0 else 1.0
-        
-        # Calculate figure height based on width and mesh aspect ratio
-        # Account for 3 columns (2 plots + colorbar) and multiple datasets
-        # Effective plot width per subplot (accounting for 2 plots + small colorbar)
+
         fig_width = 16
-        effective_plot_width = fig_width / 2.3  # Approximate width per contour plot
+        effective_plot_width = fig_width / 2.3
         subplot_height = effective_plot_width * mesh_aspect_ratio
-        
-        # Add spacing for text labels and padding
-        text_height = 0.5  # Height for dataset labels
-        padding_per_row = 0.8  # Padding between rows
+        text_height = 0.5
+        padding_per_row = 0.8
         fig_height = num_datasets * (subplot_height + text_height + padding_per_row)
-        
-        # Clear or create figure
+
         if hasattr(self, fig_attr) and getattr(self, fig_attr) is not None:
             getattr(self, fig_attr).clear()
         else:
-            # Adjust figure height based on number of datasets
-            #setattr(self, fig_attr, plt.figure(figsize=(16, 2 * num_datasets)))
             setattr(self, fig_attr, plt.figure())
-        
-        fig = getattr(self, fig_attr)
-        
-        # Create outer GridSpec: one row per dataset
-        outer_gs = gridspec.GridSpec(num_datasets, 1, figure=fig, hspace=0.2)
-        
-        # Store axes for all rows
-        ax_list = []
-        con_list = []
-        dispcon_list = []
-        cbar_list = []
-        
-        # Determine number of columns based on whether we have displacement data
-        num_cols = 3 #if has_displacement else 2  # plots + colorbar (with or without displacement)
-        width_ratios = [1, 1, 0.05] #if has_displacement else [1, 0.05]
 
-        
-        # Loop through each dataset
+        fig = getattr(self, fig_attr)
+
+        outer_gs = gridspec.GridSpec(num_datasets, 1, figure=fig, hspace=0.2)
+        ax_list, con_list, dispcon_list, cbar_list = [], [], [], []
+
+        num_cols = 3
+        width_ratios = [1, 1, 0.05]
+
         for valspind in range(num_datasets):
-            # Create inner GridSpec for this row: text + plots + colorbar
             inner_gs = gridspec.GridSpecFromSubplotSpec(
-                2, num_cols, 
+                2, num_cols,
                 subplot_spec=outer_gs[valspind],
                 width_ratios=width_ratios,
                 height_ratios=[0.1, 1],
                 wspace=0.3,
                 hspace=0.35
             )
-            
-            # Add text label above the plots
+
             text_ax = fig.add_subplot(inner_gs[0, :])
-            text_ax.text(0.5, 0.5, f"Dataset {valspind + 1}", 
-                        ha='center', va='center', 
-                        fontsize=12, fontweight='bold',color=colors[valspind])
+            text_ax.text(0.5, 0.5, f"Dataset {valspind + 1}",
+                         ha='center', va='center',
+                         fontsize=12, fontweight='bold', color=colors[valspind])
             text_ax.axis('off')
-            
-            # Create axes for this row using the inner GridSpec
-            #if has_displacement:
-            ax_row = [fig.add_subplot(inner_gs[1, 0]), 
+
+            ax_row = [fig.add_subplot(inner_gs[1, 0]),
                       fig.add_subplot(inner_gs[1, 1])]
             cbar_ax = fig.add_subplot(inner_gs[1, 2])
-           
-            
             ax_list.append(ax_row)
-            
-            # Calculate color scale for this dataset
+
             vmin = np.min(data[valspind][tstind])
             vmax = np.max(data[valspind][tstind])
-            
-            
-            
-            # Check if data range is sufficient for contour levels
+
             if np.isclose(vmin, vmax, rtol=1e-9):
-                # Data is uniform or nearly uniform - use a small range around the value
                 center = vmin
-                epsilon = max(abs(center) * 1e-6, 1e-10)  # Scale epsilon to data magnitude
+                epsilon = max(abs(center) * 1e-6, 1e-10)
                 levels = np.linspace(center - epsilon, center + epsilon, 21)
-                print(f"levels had to be flattened for the {plot_type} graph")
             else:
                 levels = np.linspace(vmin, vmax, 21)
-                print(f"levels for the {plot_type} graph were not flattened. current levels: ", levels)
-            
-            
-            # Create contour plot without deformation
-            con = ax_row[0].contourf(meshplotx[0] * 100, 
-                                     meshploty[valspind] * 100, 
-                                     data[valspind][tstind], 
-                                     cmap=clr, levels=levels)
+
+            con = ax_row[0].contourf(meshplotx[0] * 100,
+                                      meshploty[valspind] * 100,
+                                      data[valspind][tstind],
+                                      cmap=clr, levels=levels)
             con_list.append(con)
-            # Create contour plot with deformation (if displacement data available)
+
             dispcon = ax_row[1].contourf(
                 meshplotx[valspind] * 100 + u1_result[valspind][tstind] * 100,
                 meshploty[valspind] * 100 + u2_result[valspind][tstind] * 100,
                 data[valspind][tstind],
                 cmap=clr, levels=levels)
             dispcon_list.append(dispcon)
-            
-            # Match axes limits
+
             xlim = ax_row[0].get_xlim()
             ylim = ax_row[0].get_ylim()
             ax_row[1].set_xlim(xlim)
             ax_row[1].set_ylim(ylim)
-            
-            
-            
-            # Set equal aspect ratio
+
             ax_row[0].set_aspect('equal')
             ax_row[1].set_aspect('equal')
-            
             ax_row[0].set_title(f"{plot_type} {plot_unit} profile without deformation")
             ax_row[1].set_title(f"{plot_type} {plot_unit} profile with deformation")
-            
+
             cbar = fig.colorbar(dispcon, cax=cbar_ax)
-            
             cbar_list.append(cbar)
-        
-        # Store all axes and objects
+
         setattr(self, ax_attr, ax_list)
         setattr(self, con_attr, con_list)
         setattr(self, dispcon_attr, dispcon_list)
         setattr(self, cbar_attr, cbar_list)
+
+        return fig 
         
-        # Create or update canvas
+    def contour_plot(self, plot_type='T', tstind=730, clr="plasma",
+                     data=None, meshplotx=None, meshploty=None,
+                     u1_result=None, u2_result=None):
+
+        fig = self._build_contour_figure(plot_type, tstind, clr,
+                                         data, meshplotx, meshploty,
+                                         u1_result, u2_result)
+
+        widget_attr = 'cont' + plot_type + '_widget'
+
         if not hasattr(self, widget_attr) or getattr(self, widget_attr) is None:
             setattr(self, widget_attr, FigureCanvasKivyAgg(fig))
             print(f"The invoked {plot_type} contour graph is now a property of its parent")
         else:
             getattr(self, widget_attr).draw()
             print(f"The {plot_type} contour graph has been updated")
-        
-        return getattr(self, widget_attr)     
-        
+
+        return getattr(self, widget_attr)
+
+    def contour_plot_svg(self, plot_type='T', tstind=730, clr="plasma",
+                         data=None, meshplotx=None, meshploty=None,
+                         u1_result=None, u2_result=None):
+        """Returns the contour plot as an SVG string for web delivery."""
+        import io
+        import matplotlib
+        matplotlib.use('Agg')  # Non-interactive backend, safe for Flask/threads
+
+        fig = self._build_contour_figure(plot_type, tstind, clr,
+                                         data, meshplotx, meshploty,
+                                         u1_result, u2_result)
+        buf = io.StringIO()
+        fig.savefig(buf, format='svg', bbox_inches='tight')
+        plt.close(fig)
+        # Clear the stored figure ref so Kivy doesn't reuse a closed fig
+        setattr(self, 'figcon' + plot_type, None)
+        buf.seek(0)
+        return buf.getvalue()        
         
     def make_rect(self, asp_ratio, axes, positions=['NW', 'NW'], size=0.2):  # this assumes that there are two plots side by side
         
@@ -398,34 +384,32 @@ class PhysComputations(InputComputations):
         self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
         
         return self.figavplt
+    
+    def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma", web=True):
 
-    def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma"):
-        
-        
-        # Scale data
         if plot_type == 'T':
             data = self.transmulthTtil_padded_dec
             data = data - 273.15
-            offset = 0  # Convert K to C for temperature
-            # def scale(data): 
-                # return data -273.15
-            
         elif plot_type == 'M':
-            data = self.transmulthcltil_padded_dec  # or whatever your cl data is called
-            data = data*0.018/(0.12*1596)
-            offset = 0  # No conversion needed
-            # def scale(data): 
-                # return data*0.018/(0.12*1596)
-
+            data = self.transmulthcltil_padded_dec
+            data = data * 0.018 / (0.12 * 1596)
         else:
             raise ValueError(f"Unknown plot_type: {plot_type}")
-        
+
         meshplotx = self.meshplotx
         meshploty = self.meshploty
         u1_result = self.u1_result
         u2_result = self.u2_result
-        
-        return self.contour_plot(plot_type, tstind, clr, data, meshplotx, meshploty, u1_result, u2_result)
+        print("entered phys_contour_plots")
+
+        if web:
+            return self.contour_plot_svg(plot_type, tstind, clr,
+                                         data, meshplotx, meshploty,
+                                         u1_result, u2_result)
+        else:
+            return self.contour_plot(plot_type, tstind, clr,
+                                     data, meshplotx, meshploty,
+                                     u1_result, u2_result)
 
     # Then call it like:
     def T_contour_data(self, tstind):
@@ -438,6 +422,14 @@ class PhysComputations(InputComputations):
 def index():
     return render_template("basic-gui.html")
 
+@app.route('/plot/<plot_type>/<int:tstind>')
+def get_plot(plot_type, tstind):
+    if plot_type not in ('T', 'M'):
+        return "Invalid plot type", 400
+
+    clr = "plasma" if plot_type == 'T' else "viridis"
+    svg = model.phys_contour_plots(plot_type, tstind, clr=clr, web=True)
+    return Response(svg, mimetype='image/svg+xml')
 
 @app.route("/compute", methods=["POST"])
 def compute():
@@ -453,6 +445,7 @@ def compute():
 
         # phys.preload_files()
         phys.predict_T_cl(multi_data_np)
+        phys.predict_u1_u2()
 
         fig = phys.midpoint_plots()
         buf = io.BytesIO()
@@ -460,10 +453,25 @@ def compute():
         buf.seek(0)
         img_b64 = base64.b64encode(buf.read()).decode('utf-8')
         plt.close(fig)
+        
+        phys.avg_data()
+        
+
+        plots = {
+            'plot-container-T': phys.phys_contour_plots('T', 730, clr='plasma', web=True),
+            'plot-container-M': phys.phys_contour_plots('M', 730, clr='viridis', web=True),
+            # add other plot types here with their own functions, e.g.:
+            # 'plot-container-scatter': phys.some_other_plot_svg(),
+        }
+        print("plots keys:", list(plots.keys()))
+        for k, v in plots.items():
+            print(f"  {k}: type={type(v)}, length={len(v) if v else 'None'}, preview={str(v)[:100] if v else 'None'}")
+
 
         return jsonify({
             "status": "ok",
-            "plot": img_b64
+            "plot": img_b64,
+            "plots": plots
         })
 
     except Exception as e:
