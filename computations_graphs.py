@@ -447,6 +447,8 @@ def compute():
 
         # Convert to numpy array for PhysModel
         multi_data_np = np.array(multi_data, dtype=float)
+        
+        multi_data_np[0] += 273
         print("Received multi_data shape:", multi_data_np.shape)
 
         # phys.preload_files()
