@@ -86,6 +86,40 @@
   });
 
 
+// Debounce helper to avoid firing on every pixel of drag
+function debounce(fn, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+async function fetchPlots(tstmp) {
+  const response = await fetch(`/plotcont?tstmp=${tstmp}`);
+  const result = await response.json();
+  if (result.plots) {
+    renderPlots(result.plots);
+  }
+}
+
+const debouncedFetch = debounce(fetchPlots, 150);
+
+// Call this once after /compute finishes successfully
+function initSlider() {
+  const sliderContainer = document.getElementById("tst-container");
+  const slider = document.getElementById("timestamp1");
+  const valueLabel = document.getElementById("timestampValue1");
+
+  sliderContainer.style.display = "block";
+
+  slider.addEventListener("input", () => {
+    valueLabel.textContent = slider.value;
+    debouncedFetch(parseInt(slider.value));
+  });
+}
+
+
 async function computeResult() {
 	const spans = document.querySelectorAll('.case-value');
 	const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
@@ -122,6 +156,7 @@ async function computeResult() {
 
 	// Render all SVG plots — no separate fetch calls needed
 	renderPlots(result.plots);
+	initSlider(); 
 }
 
 function renderPlots(plots) {

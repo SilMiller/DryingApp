@@ -244,6 +244,7 @@ class PhysComputations(InputComputations):
         self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
 
         self.num_sets = self.inputraw_lstm.shape[0]      
+
     
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)  
@@ -430,6 +431,35 @@ def get_plot(plot_type, tstind):
     clr = "plasma" if plot_type == 'T' else "viridis"
     svg = model.phys_contour_plots(plot_type, tstind, clr=clr, web=True)
     return Response(svg, mimetype='image/svg+xml')
+ 
+def to_tstind(tmstp): 
+    tmstp = tmstp*3600
+    tstind = tmstp if tmstp in range(0,201) else (200+(tmstp-200)/5 if tmstp<2010 else (200+361+(tmstp-2020)/20 if tmstp<10050 else 200+361+400+(tmstp-10100)/100   ))
+    tstind = int(round(tstind, 0))
+    return tstind     
+
+def to_tmstp(tstind): 
+    inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+    
+    return (int(inputtime[tstind,0]))/3600 
+    
+@app.route("/plotcont", methods=["GET"])
+def timed_contour_plot():
+    try:
+        tstmp = int(request.args.get("tstmp", 1.5))
+        tstind = to_tstind(tstmp)
+
+        plots = {
+            'plot-container-T': phys.phys_contour_plots('T', tstind, clr='plasma', web=True),
+            'plot-container-M': phys.phys_contour_plots('M', tstind, clr='viridis', web=True),
+        }
+
+        return jsonify({"status": "ok", "plots": plots})
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route("/compute", methods=["POST"])
 def compute():
