@@ -58,7 +58,7 @@
 	});
   }
 
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 15; i++) {
 	bindRangeToOutput(`customRange${i}`, `rangeValue${i}`);
   }
 
