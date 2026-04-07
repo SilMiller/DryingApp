@@ -2,18 +2,12 @@
 
   // Per-case highlight colors
   const caseColors = { 1: '#e05252', 2: '#52b4e0', 3: '#7be052' };
-
-  // Stored values per case per range: caseData[caseNum][rangeId] = value
   const caseData = { 1: {}, 2: {}, 3: {} };
-
-  // Track active case
   let activeCase = 1;
 
   function getActiveCase() {
 	return parseInt(document.querySelector('input[name="caseSelect"]:checked').value);
   }
-
-  // Initialize caseData with default slider values for all cases
   for (let i = 1; i <= 5; i++) {
 	const val = document.getElementById(`customRange${i}`).value;
 	caseData[1][`customRange${i}`] = val;
@@ -21,7 +15,6 @@
 	caseData[3][`customRange${i}`] = val;
   }
 
-  // Update all case-value spans for a given rangeId
   function updateCaseValueSpans(rangeId) {
 	for (let c = 1; c <= 3; c++) {
 	  const span = document.querySelector(`.case-value[data-range="${rangeId}"][data-case="${c}"]`);
@@ -32,15 +25,12 @@
 	  }
 	}
   }
-
-  // Refresh highlights across all spans (called on case switch)
   function refreshAllHighlights() {
 	for (let i = 1; i <= 5; i++) {
 	  updateCaseValueSpans(`customRange${i}`);
 	}
   }
 
-  // Load the active case's stored values into the sliders
   function loadCaseIntoSliders(caseNum) {
 	for (let i = 1; i <= 5; i++) {
 	  const rangeId = `customRange${i}`;
@@ -68,15 +58,14 @@
 	});
   }
 
-  // Bind sliders
   for (let i = 1; i <= 5; i++) {
 	bindRangeToOutput(`customRange${i}`, `rangeValue${i}`);
   }
 
-  // Initial render of all case value spans
+
   refreshAllHighlights();
 
-  // Handle case switching
+
   document.querySelectorAll('input[name="caseSelect"]').forEach(radio => {
 	radio.addEventListener('change', function() {
 	  activeCase = parseInt(this.value);
@@ -95,25 +84,30 @@ function debounce(fn, delay) {
   };
 }
 
-async function fetchPlots(tstmp) {
-  const response = await fetch(`/plotcont?tstmp=${tstmp}`);
+// Generic fetch-and-render, endpoint is '/plotcont' or '/plotbact'
+async function fetchPlots(endpoint, tstmp) {
+  const response = await fetch(`${endpoint}?tstmp=${tstmp}`);
   const result = await response.json();
-  if (result.plots) {
-    renderPlots(result.plots);
-  }
+  if (result.plots) renderPlots(result.plots);
 }
 
 const debouncedFetch = debounce(fetchPlots, 150);
 
-function initSlider() {
-  const sliderContainer = document.getElementById("tst-container");
-  const slider = document.getElementById("timestamp1");
-  const valueLabel = document.getElementById("timestampValue1");
+// Generic slider init — works for any slider/label/container triple
+function initSlider(containerId, sliderId, labelId, endpoint) {
+  const container = document.getElementById(containerId);
+  const slider    = document.getElementById(sliderId);
+  const label     = document.getElementById(labelId);
 
-  sliderContainer.style.display = "block";
+  container.style.display = "block";
+
+  const debouncedFetch = debounce(
+    (val) => fetchPlots(endpoint, val),
+    150
+  );
 
   slider.addEventListener("input", () => {
-    valueLabel.textContent = slider.value;
+    label.textContent = slider.value;
     debouncedFetch(parseInt(slider.value));
   });
 }
@@ -168,7 +162,9 @@ async function computeResult() {
 
 	// Render all SVG plots — no separate fetch calls needed
 	renderPlots(result.plots);
-	initSlider(); 
+	renderPlots(result.plots_bact);
+	initSlider("tst-container",  "timestamp1", "timestampValue1", "/plotcont");
+	initSlider("tst-container2", "timestamp2", "timestampValue2", "/plotbact");
 }
 
 function renderPlots(plots) {

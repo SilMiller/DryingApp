@@ -575,7 +575,7 @@ class BactComputations(InputComputations):
                     # return
         
         print("Graph should have passed the checks")
-        return self.contour_plot('bact', 
+        return self.contour_plot_svg('bact', 
                                   tstind, 
                                   "plasma", 
                                   1e8/(10**self.log_red_all), 
@@ -609,7 +609,7 @@ class BactComputations(InputComputations):
                     # print(f"Warning: Uniform data at valspind={valspind}, tstind={tstind}. Skipping contour plot.")
                     # return
         print("Graph should have passed the checks")
-        return self.contour_plot('aw', 
+        return self.contour_plot_svg('aw', 
                                   tstind, 
                                   "plasma", 
                                   self.all_aw, 
@@ -697,6 +697,16 @@ def timed_contour_plot():
         import traceback
         traceback.print_exc()
         return jsonify({"status": "error", "message": str(e)}), 500
+        
+@app.route("/plotbact")
+def plotbact():
+    tstmp = int(request.args.get("tstmp", 730))
+    tstind = to_tstind(tstmp)
+    plots_bact = {
+        'plot-container-bigelow': bact.bigelow_contour(tstind),
+        'plot-container-aw':      bact.aw_contour(tstind),
+    }
+    return jsonify({"plots": plots_bact})
 
 @app.route("/compute", methods=["POST"])
 def compute():
@@ -740,18 +750,30 @@ def compute():
         bact.get_aw()
         bact.bigelow_data(single_data)
         bact.arrhenius_data()
+        
         fig_bact = bact.predrawn_plots()
         buf_bact = io.BytesIO()
         fig_bact.savefig(buf_bact, format='png', bbox_inches='tight')
         buf_bact.seek(0)
         img_bact_b64 = base64.b64encode(buf_bact.read()).decode('utf-8')
         plt.close(fig_bact)
+        
+        plots_bact = {
+            'plot-container-bigelow': bact.bigelow_contour(730),
+            'plot-container-aw': bact.aw_contour(730),
+            # add other plot types here with their own functions, e.g.:
+            # 'plot-container-scatter': phys.some_other_plot_svg(),
+        }
+        print("plots keys:", list(plots_bact.keys()))
+        for k, v in plots_bact.items():
+            print(f"  {k}: type={type(v)}, length={len(v) if v else 'None'}, preview={str(v)[:100] if v else 'None'}")
 
         return jsonify({
             "status":     "ok",
             "plot":       img_b64,
             "plots":      plots,
             "plot_bact":  img_bact_b64,
+            "plots_bact": plots_bact
         })
 
 
