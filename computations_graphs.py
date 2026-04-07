@@ -216,6 +216,59 @@ class InputComputations:
             axes[dir].add_patch(rect)
             print(f"rect and dot have been added to axis {dir}")
     
+    
+    def _make_dual_plot(self, fig_attr, axes_attr, plt_attrs, data_pairs, labels_xy, titles, make_rect_args, num_cases):
+        """
+        Generic helper for creating a dual-subplot line plot.
+
+        Parameters
+        ----------
+        fig_attr    : str   – instance attribute name to store the Figure (e.g. 'figpnt')
+        axes_attr   : str   – instance attribute name to store the axes list (e.g. 'axespnt')
+        plt_attrs   : list  – two str attribute names for the collected Line2D lists
+        data_pairs  : list  – two callables (index -> y_data) for left and right subplots
+        labels_xy   : list  – [(xlabel0, ylabel0), (xlabel1, ylabel1)]
+        titles      : list  – [title0, title1]
+        make_rect_args: tuple – positional args forwarded to self.make_rect (after axes)
+        """
+        fig = plt.figure(figsize=(12, 5))
+        gs = gridspec.GridSpec(
+            1, 2, figure=fig,
+            wspace=0.4, left=0.08, right=0.96, bottom=0.12, top=0.92
+        )
+        axes = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
+
+        setattr(self, fig_attr, fig)
+        setattr(self, axes_attr, axes)
+
+        colors  = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        case_labels = ['Case 1', 'Case 2', 'Case 3']
+
+        # Initialise the two collector lists on self
+        for attr in plt_attrs:
+            setattr(self, attr, [])
+
+        for i in range(num_cases):
+            for ax, get_y, attr in zip(axes, data_pairs, plt_attrs):
+                line = ax.plot(
+                    self.inputtime / 3600, get_y(i),
+                    color=colors[i], marker=markers[i],
+                    markersize=3, label=case_labels[i], linestyle='none'
+                )
+                getattr(self, attr).append(line[0])
+
+        for ax, (xlabel, ylabel), title in zip(axes, labels_xy, titles):
+            ax.set_xlabel(xlabel)
+            ax.set_ylabel(ylabel)
+            ax.set_title(title)
+            ax.legend()
+
+        alpha, legend_locs, shrink = make_rect_args
+        self.make_rect(alpha, axes, legend_locs, shrink)
+
+        return fig
+
 
 
 class PhysComputations(InputComputations):
@@ -249,59 +302,6 @@ class PhysComputations(InputComputations):
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)  
 
-    def _make_dual_plot(self, fig_attr, axes_attr, plt_attrs, data_pairs, labels_xy, titles, make_rect_args):
-        """
-        Generic helper for creating a dual-subplot line plot.
-
-        Parameters
-        ----------
-        fig_attr    : str   – instance attribute name to store the Figure (e.g. 'figpnt')
-        axes_attr   : str   – instance attribute name to store the axes list (e.g. 'axespnt')
-        plt_attrs   : list  – two str attribute names for the collected Line2D lists
-        data_pairs  : list  – two callables (index -> y_data) for left and right subplots
-        labels_xy   : list  – [(xlabel0, ylabel0), (xlabel1, ylabel1)]
-        titles      : list  – [title0, title1]
-        make_rect_args: tuple – positional args forwarded to self.make_rect (after axes)
-        """
-        fig = plt.figure(figsize=(12, 5))
-        gs = gridspec.GridSpec(
-            1, 2, figure=fig,
-            wspace=0.4, left=0.08, right=0.96, bottom=0.12, top=0.92
-        )
-        axes = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
-
-        setattr(self, fig_attr, fig)
-        setattr(self, axes_attr, axes)
-
-        colors  = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        case_labels = ['Case 1', 'Case 2', 'Case 3']
-
-        # Initialise the two collector lists on self
-        for attr in plt_attrs:
-            setattr(self, attr, [])
-
-        for i in range(self.inputraw_lstm.shape[0]):
-            for ax, get_y, attr in zip(axes, data_pairs, plt_attrs):
-                line = ax.plot(
-                    self.inputtime / 3600, get_y(i),
-                    color=colors[i], marker=markers[i],
-                    markersize=3, label=case_labels[i], linestyle='none'
-                )
-                getattr(self, attr).append(line[0])
-
-        for ax, (xlabel, ylabel), title in zip(axes, labels_xy, titles):
-            ax.set_xlabel(xlabel)
-            ax.set_ylabel(ylabel)
-            ax.set_title(title)
-            ax.legend()
-
-        alpha, legend_locs, shrink = make_rect_args
-        self.make_rect(alpha, axes, legend_locs, shrink)
-
-        return fig
-
-
     def midpoint_plots(self):
         # Pre-compute the midpoint slices
         self.mdptT  = self.transmulthTtil_padded_dec[:, :, 14, 0]
@@ -324,69 +324,8 @@ class PhysComputations(InputComputations):
             titles     = ['Mid point temperature vs time',
                           'Mid point water concentration vs time'],
             make_rect_args = (0.5, ['SE', 'no'], 0.2),
+            num_cases = self.inputraw_lstm.shape[0]
         )
-
-
-
-            
-    # def midpoint_plots(self):
-
-        
-        # # Create the plot
-        # self.mdptT = np.empty([self.inputraw_lstm.shape[0], 1221])
-        # self.mdptT = self.transmulthTtil_padded_dec[:,:,14, 0]
-        # print(self.mdptT)
-        
-        # self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
-        # self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
-        # print(self.mdptcl)
-
-        
-        # self.figpnt=plt.figure(figsize=(12,5))
-        # gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
-                          # wspace=0.4,  # Increased horizontal space between subplots
-                          # left=0.08,   # Left margin
-                          # right=0.96,  # Right margin
-                          # bottom=0.12, # Bottom margin
-                          # top=0.92)    # Top margin
-    
-        # # Create axes from GridSpec
-        # self.axespnt = [self.figpnt.add_subplot(gs[0]), self.figpnt.add_subplot(gs[1])]
-        
-        # colors = ['r', 'b', 'g']
-        # markers = ['^', 'o', 's']
-        # labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # # Initialize lists to store all plot objects
-        # self.pntpltT = []
-        # self.pntpltcl = []
-        
-        # for i in range(self.inputraw_lstm.shape[0]):
-            # # plot() returns a list, so we append the first element [0]
-            # pltT = self.axespnt[0].plot(self.inputtime/3600, self.mdptT[i]-273.15, 
-                                # color=colors[i], marker=markers[i], markersize=3, 
-                                # label=labels[i], linestyle='none')
-            # pltcl = self.axespnt[1].plot(self.inputtime/3600, self.mdptcl[i], 
-                                # color=colors[i], marker=markers[i], markersize=3, 
-                                # label=labels[i], linestyle='none')
-            
-            # self.pntpltT.append(pltT[0])  # Append the Line2D object
-            # self.pntpltcl.append(pltcl[0])
-
-
-        # self.axespnt[0].set_xlabel(r'Time (hr)')
-        # self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        # self.axespnt[0].set_title('Mid point temperature vs time')
-        # self.axespnt[1].set_xlabel(r'Time (hr)')
-        # self.axespnt[1].set_ylabel(r'Moisture concentration $\left(\frac{mol}{m^3}\right)$')
-        # self.axespnt[1].set_title('Mid point water concentration vs time')
-        # self.axespnt[0].legend()
-        # self.axespnt[1].legend()
-
-        # self.make_rect(0.5, self.axespnt, ['SE', 'no'], 0.2)
-        
-        # return self.figpnt
-  
     
     def avg_data(self): 
         self.meshplotx,self.meshploty=np.empty([self.inputraw_lstm.shape[0],30,60]),np.empty([self.inputraw_lstm.shape[0],30,60])
@@ -431,56 +370,9 @@ class PhysComputations(InputComputations):
             titles     = ['Average temperature vs time',
                           'Moisture content(db) vs time'],
             make_rect_args = (0.5, ['SE', 'NE'], 0.2),
+            num_cases = self.inputraw_lstm.shape[0]
         )
-    # def avg_plots(self):
 
-     
-        # self.figavplt=plt.figure(figsize=(12,5))
-        # gs = gridspec.GridSpec(1, 2, figure=self.figavplt, 
-                          # wspace=0.4,  # Increased horizontal space between subplots
-                          # left=0.08,   # Left margin
-                          # right=0.96,  # Right margin
-                          # bottom=0.12, # Bottom margin
-                          # top=0.92)    # Top margin
-    
-        # # Create axes from GridSpec
-        # self.axesav = [self.figavplt.add_subplot(gs[0]), self.figavplt.add_subplot(gs[1])]
-      
-        # # self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
-        
-        # colors = ['r', 'b', 'g']
-        # markers = ['^', 'o', 's']
-        # labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # # Initialize lists to store all plot objects
-        # self.avpltT = []
-        # self.avpltcl = []
-        
-        # for i in range(self.inputraw_lstm.shape[0]):
-            # # plot() returns a list, so we append the first element [0]
-            # pltT = self.axesav[0].plot(self.inputtime/3600, self.transmulthTtil_padded_avg[i], 
-                                # color=colors[i], marker=markers[i], markersize=3, 
-                                # label=labels[i], linestyle='none')
-            # pltcl = self.axesav[1].plot(self.inputtime/3600, self.transmulthMtil_padded_avg[i], 
-                                # color=colors[i], marker=markers[i], markersize=3, 
-                                # label=labels[i], linestyle='none')
-            
-            # self.avpltT.append(pltT[0])  # Append the Line2D object
-            # self.avpltcl.append(pltcl[0])
-        
-        
-        # #self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
-        # self.axesav[0].set_xlabel(r'Time(hr)')
-        # self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        # self.axesav[0].set_title('Average temperature vs time')
-        # #self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
-        # self.axesav[1].set_xlabel(r'Time(hr)')
-        # self.axesav[1].set_ylabel(r'Moisture content (db)')
-        # self.axesav[1].set_title('Moisture content(db) vs time')
-        
-        # self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
-        
-        # return self.figavplt
     
     def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma", web=True):
 
@@ -525,13 +417,14 @@ class BactComputations(InputComputations):
         self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH] #, 
                              # self.k_0, self.Ea, self.beta, self.awref]
         
-        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+        
         
         self.phys_unit = None
         self.params = np.empty(9)
         self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
+        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         # Replace negative values with 0 in the required arrays
         self.phys_unit.transmulthTtil_padded_dec = np.where(
             self.phys_unit.transmulthTtil_padded_dec < 0, 
@@ -561,6 +454,7 @@ class BactComputations(InputComputations):
     
     def bigelow_data(self,single_data):
         # Use parameters from sliders
+        print("entered bigelow data function")
         Dref = single_data[1]*60
         
         Tref = single_data[2] #- 273.15  # Convert from Kelvin back to Celsius for calculation
@@ -631,77 +525,29 @@ class BactComputations(InputComputations):
             print("log_red_arr: ", self.log_red_arr)
         
     def predrawn_plots(self):
-        
         print("=== Starting predrawn_plots ===")
-    
-        self.bigelow_data()
-        print("bigelow_data completed")
-        
-        self.arrhenius_data()
-        print("arrhenius_data completed")
-        
-        
-        self.figbact=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figbact, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axesbact = [self.figbact.add_subplot(gs[0]), self.figbact.add_subplot(gs[1])]
-        
-        #self.figpnt, self.axespnt = plt.subplots(nrows=1, ncols=2, figsize=(12, 5))
-        # print(f"Figure created: {self.figpnt}")
-        # print(f"Axes created: {self.axespnt}")
 
-        
-        colors = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # Initialize lists to store all plot objects
-        self.pntpltbl = []
-        self.pntpltar = []
-        
-        # for i in range(self.inputraw_lstm.shape[0]):
-        for i in range(3):
 
-            
-            print(f"Plotting data for case {i}")
-            print(f"inputtime shape: {self.inputtime.shape}")
-            print(f"log_red_0 shape: {self.log_red_0.shape}")
-            print(f"log_red_arr shape: {self.log_red_arr.shape}")
-            # plot() returns a list, so we append the first element [0]
-            blpnt = self.axesbact[0].plot(self.inputtime/3600, self.log_red_0[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            arpnt = self.axesbact[1].plot(self.inputtime/3600, self.log_red_arr[i],
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            
-            self.pntpltbl.append(blpnt[0])  # Append the Line2D object
-            self.pntpltar.append(arpnt[0])
-
-        
-        self.axesbact[0].set_title('Bigelow Model')
-        self.axesbact[1].set_title('Arrhenius Model')
-        self.axesbact[0].set_xlabel(r'Time(hr)')
-        self.axesbact[1].set_xlabel(r'Time(hr)')
-        self.axesbact[0].set_ylabel(r'Log reduction in cfu')
-        self.axesbact[1].set_ylabel(r'Log reduction in cfu')
-        
         asp_ratio = self.phys_unit.mesh_aspect_ratio
-        self.make_rect(asp_ratio, self.axesbact, ['NW', 'NW'], 0.2)
-        
-        self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figbact)
-        #self.add_widget(self.canvas_widget)
-        
-        print(f"Canvas created: {self.midpoint_plots_widget}")
-        print(f"Canvas size: {self.midpoint_plots_widget.size}")
-        
-        return self.midpoint_plots_widget
+
+        fig = self._make_dual_plot(
+            fig_attr   = 'figbact',
+            axes_attr  = 'axesbact',
+            plt_attrs  = ['pntpltbl', 'pntpltar'],
+            data_pairs = [
+                lambda i: self.log_red_0[i],
+                lambda i: self.log_red_arr[i],
+            ],
+            labels_xy  = [
+                (r'Time(hr)', r'Log reduction in cfu'),
+                (r'Time(hr)', r'Log reduction in cfu'),
+            ],
+            titles     = ['Bigelow Model', 'Arrhenius Model'],
+            make_rect_args = (asp_ratio, ['NW', 'NW'], 0.2),
+            num_cases = 3
+        )
+
+        return fig
     
     def bigelow_contour(self, tstind):
         for valspind in range(3): 
@@ -892,14 +738,22 @@ def compute():
             
             
         bact.get_aw()
-        # bact.bigelow_data(single_data)
-
+        bact.bigelow_data(single_data)
+        bact.arrhenius_data()
+        fig_bact = bact.predrawn_plots()
+        buf_bact = io.BytesIO()
+        fig_bact.savefig(buf_bact, format='png', bbox_inches='tight')
+        buf_bact.seek(0)
+        img_bact_b64 = base64.b64encode(buf_bact.read()).decode('utf-8')
+        plt.close(fig_bact)
 
         return jsonify({
-            "status": "ok",
-            "plot": img_b64,
-            "plots": plots
+            "status":     "ok",
+            "plot":       img_b64,
+            "plots":      plots,
+            "plot_bact":  img_bact_b64,
         })
+
 
     except Exception as e:
         import traceback

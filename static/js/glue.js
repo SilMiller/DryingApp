@@ -145,6 +145,7 @@ async function computeResult() {
 	
 	console.log("Full result keys:", Object.keys(result));
 	console.log("Plots object:", result.plots);
+	console.log("plot_bact present:", !!result.plot_bact, result.plot_bact?.slice(0, 30));
 	console.log("Status:", result.status);
 
 	if (result.plots) {
@@ -158,6 +159,12 @@ async function computeResult() {
 	img.src = "data:image/png;base64," + result.plot;
 	img.style.display = "block";
 	document.getElementById("result").textContent = result.status;
+	
+	// Bacteria plot
+    const imgBact = document.getElementById("plot-img-bact");
+    imgBact.src = "data:image/png;base64," + result.plot_bact;
+    imgBact.style.display = "block";
+
 
 	// Render all SVG plots — no separate fetch calls needed
 	renderPlots(result.plots);
