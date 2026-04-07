@@ -44,17 +44,17 @@
     <!-- Start your project here-->
     <div class="container my-5">
       <!-- Section: Components -->
-      <section class="">
-        <section id="demo" class="">
-          <section>
-            <div class="text-center">
-              <h4><strong>Input elements</strong></h4>
-            </div>
-            <!--Grid row-->
-			<div class="row align-items-start">
 
-			  <!-- Left block: labels + sliders + case values + controls -->
-			  <div class="col-12 col-xl-6">
+	  <section>
+		<div class="text-center">
+		  <h4><strong>Input elements</strong></h4>
+		</div>
+		<!--Grid row-->
+		<div class="row align-items-start">
+
+		  <!-- Left block: labels + sliders + case values + controls -->
+		  <div class="col-12 col-xl-6">
+			<section id="demo" class="">
 
 				<!-- Parameter rows -->
 				<div class="row align-items-left mb-3">
@@ -65,7 +65,7 @@
 					</div>
 				  </div>
 				  <div class="col-auto d-flex gap-2">
-				    <output for="customRange1" id="rangeValue1" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					<output for="customRange1" id="rangeValue1" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
 					<span class="case-value text-nowrap" data-range="customRange1" data-case="1" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange1" data-case="2" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange1" data-case="3" style="min-width:2.5rem; text-align:right"></span>
@@ -80,7 +80,7 @@
 					</div>
 				  </div>
 				  <div class="col-auto d-flex gap-2">
-				  	<output for="customRange2" id="rangeValue2" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					<output for="customRange2" id="rangeValue2" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
 					<span class="case-value text-nowrap" data-range="customRange2" data-case="1" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange2" data-case="2" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange2" data-case="3" style="min-width:2.5rem; text-align:right"></span>
@@ -96,7 +96,7 @@
 					</div>
 				  </div>
 				  <div class="col-auto d-flex gap-2">
-				    <output for="customRange3" id="rangeValue3" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					<output for="customRange3" id="rangeValue3" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
 					<span class="case-value text-nowrap" data-range="customRange3" data-case="1" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange3" data-case="2" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange3" data-case="3" style="min-width:2.5rem; text-align:right"></span>
@@ -112,7 +112,7 @@
 					</div>
 				  </div>
 				  <div class="col-auto d-flex gap-2">
-				    <output for="customRange4" id="rangeValue4" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					<output for="customRange4" id="rangeValue4" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
 					<span class="case-value text-nowrap" data-range="customRange4" data-case="1" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange4" data-case="2" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange4" data-case="3" style="min-width:2.5rem; text-align:right"></span>
@@ -128,7 +128,7 @@
 					</div>
 				  </div>
 				  <div class="col-auto d-flex gap-2">
-				    <output for="customRange5" id="rangeValue5" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					<output for="customRange5" id="rangeValue5" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
 					<span class="case-value text-nowrap" data-range="customRange5" data-case="1" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange5" data-case="2" style="min-width:2.5rem; text-align:right"></span>
 					<span class="case-value text-nowrap" data-range="customRange5" data-case="3" style="min-width:2.5rem; text-align:right"></span>
@@ -156,89 +156,215 @@
 
 				<!-- Compute button — centered within this block -->
 				<div class="row">
+
 				  <div class="col text-center">
 					<button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
 					<p class="mt-2">Result: <strong id="result">—</strong></p>
 				  </div>
 				</div>
+			
+			</section>
+			
+			<hr class="my-3">
+			
+			<section class="">
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Width (cm):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="2.0" max="7.0" step="0.1" value="4.0" id="customRange6" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange6" id="rangeValue6" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+					
+				  </div>
+				</div>
+			
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">D_ref (min):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="0.01" max="1.0" step="0.01" value="0.06" id="customRange7" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange7" id="rangeValue7" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
 
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">T_ref (C):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="50" max="127" step="1" value="80" id="customRange8" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange8" id="rangeValue8" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">RH_ref (%):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="25" max="100" step="5" value="70" id="customRange9" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange9" id="rangeValue9" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">z_T (C):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="0.30" max="20" step="0.02" value="12.62" id="customRange10" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange10" id="rangeValue10" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">z_RH (%):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="5" max="100" step="0.2" value="22.6" id="customRange11" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange11" id="rangeValue11" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">k_0 (e48, in s):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="1" max="5" step="0.01" value="3.31" id="customRange12" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange12" id="rangeValue12" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Ea (e3, in J):</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="300" max="500" step="0.2" value="311.9" id="customRange13" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange13" id="rangeValue13" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">beta:</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="5" max="10" step="0.1" value="7.3" id="customRange14" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange14" id="rangeValue14" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+
+				<div class="row align-items-left mb-3">
+				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">awref:</label>
+				  <div class="col-12 col-sm">
+					<div class="range" data-mdb-range-init>
+					  <input type="range" class="form-range" min="0.1" max="1" step="0.1" value="0.8" id="customRange15" />
+					</div>
+				  </div>
+				  <div class="col-auto d-flex gap-2">
+					<output for="customRange15" id="rangeValue15" aria-hidden="true" class="text-nowrap" style="min-width:2.5rem"></output>
+				  </div>
+				</div>
+			</section>
+
+		  </div>
+
+		  <!-- Graphs column — tabbed -->
+		  <div class="col">
+
+			<!-- Tab nav -->
+			<ul class="nav nav-tabs mb-3" id="graphTabs" role="tablist">
+			  <li class="nav-item" role="presentation">
+				<button
+				  class="nav-link active"
+				  id="physics-tab"
+				  data-mdb-tab-init
+				  data-mdb-target="#physics-tab-pane"
+				  type="button"
+				  role="tab"
+				  aria-controls="physics-tab-pane"
+				  aria-selected="true"
+				>Physics</button>
+			  </li>
+			  <li class="nav-item" role="presentation">
+				<button
+				  class="nav-link"
+				  id="safety-tab"
+				  data-mdb-tab-init
+				  data-mdb-target="#safety-tab-pane"
+				  type="button"
+				  role="tab"
+				  aria-controls="safety-tab-pane"
+				  aria-selected="false"
+				>Safety</button>
+			  </li>
+			</ul>
+
+			<!-- Tab panes -->
+			<div class="tab-content" id="graphTabsContent">
+
+			  <!-- Physics tab -->
+			  <div
+				class="tab-pane fade show active"
+				id="physics-tab-pane"
+				role="tabpanel"
+				aria-labelledby="physics-tab"
+			  >
+				<div class="text-center">
+				  <img id="plot-img" src="" alt="" style="display:none; max-width:100%; margin-top:1rem;" />
+				  <p class="mt-2">Timestamp: </p>
+				  <div class="d-flex align-items-center gap-3 mb-3" id="tst-container">
+					<div class="range flex-grow-1" data-mdb-range-init>
+					  <input type="range" class="form-range" min="0" max="10" step="0.5" value="1.5" id="timestamp1" />
+					</div>
+					<output for="timestamp1" id="timestampValue1" aria-hidden="true" class="col-auto text-nowrap"></output>
+				  </div>
+				  <div id="plot-container-T"></div>
+				  <div id="plot-container-M"></div>
+				</div>
 			  </div>
 
-              <!-- Graphs column — tabbed -->
-              <div class="col">
+			  <!-- Safety tab (blank) -->
+			  <div
+				class="tab-pane fade"
+				id="safety-tab-pane"
+				role="tabpanel"
+				aria-labelledby="safety-tab"
+			  >
+			  </div>
 
-                <!-- Tab nav -->
-                <ul class="nav nav-tabs mb-3" id="graphTabs" role="tablist">
-                  <li class="nav-item" role="presentation">
-                    <button
-                      class="nav-link active"
-                      id="physics-tab"
-                      data-mdb-tab-init
-                      data-mdb-target="#physics-tab-pane"
-                      type="button"
-                      role="tab"
-                      aria-controls="physics-tab-pane"
-                      aria-selected="true"
-                    >Physics</button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button
-                      class="nav-link"
-                      id="safety-tab"
-                      data-mdb-tab-init
-                      data-mdb-target="#safety-tab-pane"
-                      type="button"
-                      role="tab"
-                      aria-controls="safety-tab-pane"
-                      aria-selected="false"
-                    >Safety</button>
-                  </li>
-                </ul>
+			</div>
+		  </div>
+		  <!-- End graphs column -->
 
-                <!-- Tab panes -->
-                <div class="tab-content" id="graphTabsContent">
+		</div>
 
-                  <!-- Physics tab -->
-                  <div
-                    class="tab-pane fade show active"
-                    id="physics-tab-pane"
-                    role="tabpanel"
-                    aria-labelledby="physics-tab"
-                  >
-                    <div class="text-center">
-                      <img id="plot-img" src="" alt="" style="display:none; max-width:100%; margin-top:1rem;" />
-                      <p class="mt-2">Timestamp: </p>
-                      <div class="d-flex align-items-center gap-3 mb-3" id="tst-container">
-                        <div class="range flex-grow-1" data-mdb-range-init>
-                          <input type="range" class="form-range" min="0" max="10" step="0.5" value="1.5" id="timestamp1" />
-                        </div>
-                        <output for="timestamp1" id="timestampValue1" aria-hidden="true" class="col-auto text-nowrap"></output>
-                      </div>
-                      <div id="plot-container-T"></div>
-                      <div id="plot-container-M"></div>
-                    </div>
-                  </div>
+	  </section>
 
-                  <!-- Safety tab (blank) -->
-                  <div
-                    class="tab-pane fade"
-                    id="safety-tab-pane"
-                    role="tabpanel"
-                    aria-labelledby="safety-tab"
-                  >
-                  </div>
 
-                </div>
-              </div>
-              <!-- End graphs column -->
-
-            </div>
-
-          </section>
-          <hr class="my-5" />
-        </section>
-      </section>
-      <!-- Section: Components -->
     </div>
     <!-- End your project here-->
     <!-- MDB -->

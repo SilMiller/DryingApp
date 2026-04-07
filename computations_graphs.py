@@ -249,64 +249,143 @@ class PhysComputations(InputComputations):
     def predict_u1_u2(self): 
         self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)  
 
-            
-    def midpoint_plots(self):
+    def _make_dual_plot(self, fig_attr, axes_attr, plt_attrs, data_pairs, labels_xy, titles, make_rect_args):
+        """
+        Generic helper for creating a dual-subplot line plot.
 
-        
-        # Create the plot
-        self.mdptT = np.empty([self.inputraw_lstm.shape[0], 1221])
-        self.mdptT = self.transmulthTtil_padded_dec[:,:,14, 0]
+        Parameters
+        ----------
+        fig_attr    : str   – instance attribute name to store the Figure (e.g. 'figpnt')
+        axes_attr   : str   – instance attribute name to store the axes list (e.g. 'axespnt')
+        plt_attrs   : list  – two str attribute names for the collected Line2D lists
+        data_pairs  : list  – two callables (index -> y_data) for left and right subplots
+        labels_xy   : list  – [(xlabel0, ylabel0), (xlabel1, ylabel1)]
+        titles      : list  – [title0, title1]
+        make_rect_args: tuple – positional args forwarded to self.make_rect (after axes)
+        """
+        fig = plt.figure(figsize=(12, 5))
+        gs = gridspec.GridSpec(
+            1, 2, figure=fig,
+            wspace=0.4, left=0.08, right=0.96, bottom=0.12, top=0.92
+        )
+        axes = [fig.add_subplot(gs[0]), fig.add_subplot(gs[1])]
+
+        setattr(self, fig_attr, fig)
+        setattr(self, axes_attr, axes)
+
+        colors  = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        case_labels = ['Case 1', 'Case 2', 'Case 3']
+
+        # Initialise the two collector lists on self
+        for attr in plt_attrs:
+            setattr(self, attr, [])
+
+        for i in range(self.inputraw_lstm.shape[0]):
+            for ax, get_y, attr in zip(axes, data_pairs, plt_attrs):
+                line = ax.plot(
+                    self.inputtime / 3600, get_y(i),
+                    color=colors[i], marker=markers[i],
+                    markersize=3, label=case_labels[i], linestyle='none'
+                )
+                getattr(self, attr).append(line[0])
+
+        for ax, (xlabel, ylabel), title in zip(axes, labels_xy, titles):
+            ax.set_xlabel(xlabel)
+            ax.set_ylabel(ylabel)
+            ax.set_title(title)
+            ax.legend()
+
+        alpha, legend_locs, shrink = make_rect_args
+        self.make_rect(alpha, axes, legend_locs, shrink)
+
+        return fig
+
+
+    def midpoint_plots(self):
+        # Pre-compute the midpoint slices
+        self.mdptT  = self.transmulthTtil_padded_dec[:, :, 14, 0]
+        self.mdptcl = self.transmulthcltil_padded_dec[:, :, 14, 0]
         print(self.mdptT)
-        
-        self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
-        self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
         print(self.mdptcl)
 
-        
-        self.figpnt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
-    
-        # Create axes from GridSpec
-        self.axespnt = [self.figpnt.add_subplot(gs[0]), self.figpnt.add_subplot(gs[1])]
-        
-        colors = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        labels = ['Case 1', 'Case 2', 'Case 3']
-        
-        # Initialize lists to store all plot objects
-        self.pntpltT = []
-        self.pntpltcl = []
-        
-        for i in range(self.inputraw_lstm.shape[0]):
-            # plot() returns a list, so we append the first element [0]
-            pltT = self.axespnt[0].plot(self.inputtime/3600, self.mdptT[i]-273.15, 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            pltcl = self.axespnt[1].plot(self.inputtime/3600, self.mdptcl[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
+        return self._make_dual_plot(
+            fig_attr   = 'figpnt',
+            axes_attr  = 'axespnt',
+            plt_attrs  = ['pntpltT', 'pntpltcl'],
+            data_pairs = [
+                lambda i: self.mdptT[i]  - 273.15,
+                lambda i: self.mdptcl[i],
+            ],
+            labels_xy  = [
+                (r'Time (hr)', r'Temperature $\left(^oC\right)$'),
+                (r'Time (hr)', r'Moisture concentration $\left(\frac{mol}{m^3}\right)$'),
+            ],
+            titles     = ['Mid point temperature vs time',
+                          'Mid point water concentration vs time'],
+            make_rect_args = (0.5, ['SE', 'no'], 0.2),
+        )
+
+
+
             
-            self.pntpltT.append(pltT[0])  # Append the Line2D object
-            self.pntpltcl.append(pltcl[0])
+    # def midpoint_plots(self):
 
-
-        self.axespnt[0].set_xlabel(r'Time (hr)')
-        self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        self.axespnt[0].set_title('Mid point temperature vs time')
-        self.axespnt[1].set_xlabel(r'Time (hr)')
-        self.axespnt[1].set_ylabel(r'Moisture concentration $\left(\frac{mol}{m^3}\right)$')
-        self.axespnt[1].set_title('Mid point water concentration vs time')
-        self.axespnt[0].legend()
-        self.axespnt[1].legend()
-
-        self.make_rect(0.5, self.axespnt, ['SE', 'no'], 0.2)
         
-        return self.figpnt
+        # # Create the plot
+        # self.mdptT = np.empty([self.inputraw_lstm.shape[0], 1221])
+        # self.mdptT = self.transmulthTtil_padded_dec[:,:,14, 0]
+        # print(self.mdptT)
+        
+        # self.mdptcl = np.empty([self.inputraw_lstm.shape[0], 1221])
+        # self.mdptcl = self.transmulthcltil_padded_dec[:,:,14, 0]
+        # print(self.mdptcl)
+
+        
+        # self.figpnt=plt.figure(figsize=(12,5))
+        # gs = gridspec.GridSpec(1, 2, figure=self.figpnt, 
+                          # wspace=0.4,  # Increased horizontal space between subplots
+                          # left=0.08,   # Left margin
+                          # right=0.96,  # Right margin
+                          # bottom=0.12, # Bottom margin
+                          # top=0.92)    # Top margin
+    
+        # # Create axes from GridSpec
+        # self.axespnt = [self.figpnt.add_subplot(gs[0]), self.figpnt.add_subplot(gs[1])]
+        
+        # colors = ['r', 'b', 'g']
+        # markers = ['^', 'o', 's']
+        # labels = ['Case 1', 'Case 2', 'Case 3']
+        
+        # # Initialize lists to store all plot objects
+        # self.pntpltT = []
+        # self.pntpltcl = []
+        
+        # for i in range(self.inputraw_lstm.shape[0]):
+            # # plot() returns a list, so we append the first element [0]
+            # pltT = self.axespnt[0].plot(self.inputtime/3600, self.mdptT[i]-273.15, 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
+            # pltcl = self.axespnt[1].plot(self.inputtime/3600, self.mdptcl[i], 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
+            
+            # self.pntpltT.append(pltT[0])  # Append the Line2D object
+            # self.pntpltcl.append(pltcl[0])
+
+
+        # self.axespnt[0].set_xlabel(r'Time (hr)')
+        # self.axespnt[0].set_ylabel(r'Temperature $\left(^oC\right)$')
+        # self.axespnt[0].set_title('Mid point temperature vs time')
+        # self.axespnt[1].set_xlabel(r'Time (hr)')
+        # self.axespnt[1].set_ylabel(r'Moisture concentration $\left(\frac{mol}{m^3}\right)$')
+        # self.axespnt[1].set_title('Mid point water concentration vs time')
+        # self.axespnt[0].legend()
+        # self.axespnt[1].legend()
+
+        # self.make_rect(0.5, self.axespnt, ['SE', 'no'], 0.2)
+        
+        # return self.figpnt
   
     
     def avg_data(self): 
@@ -337,54 +416,71 @@ class PhysComputations(InputComputations):
             print(csind)    
 
     def avg_plots(self):
+        return self._make_dual_plot(
+            fig_attr   = 'figavplt',
+            axes_attr  = 'axesav',
+            plt_attrs  = ['avpltT', 'avpltcl'],
+            data_pairs = [
+                lambda i: self.transmulthTtil_padded_avg[i],
+                lambda i: self.transmulthMtil_padded_avg[i],
+            ],
+            labels_xy  = [
+                (r'Time(hr)', r'Temperature $\left(^oC\right)$'),
+                (r'Time(hr)', r'Moisture content (db)'),
+            ],
+            titles     = ['Average temperature vs time',
+                          'Moisture content(db) vs time'],
+            make_rect_args = (0.5, ['SE', 'NE'], 0.2),
+        )
+    # def avg_plots(self):
 
      
-        self.figavplt=plt.figure(figsize=(12,5))
-        gs = gridspec.GridSpec(1, 2, figure=self.figavplt, 
-                          wspace=0.4,  # Increased horizontal space between subplots
-                          left=0.08,   # Left margin
-                          right=0.96,  # Right margin
-                          bottom=0.12, # Bottom margin
-                          top=0.92)    # Top margin
+        # self.figavplt=plt.figure(figsize=(12,5))
+        # gs = gridspec.GridSpec(1, 2, figure=self.figavplt, 
+                          # wspace=0.4,  # Increased horizontal space between subplots
+                          # left=0.08,   # Left margin
+                          # right=0.96,  # Right margin
+                          # bottom=0.12, # Bottom margin
+                          # top=0.92)    # Top margin
     
-        # Create axes from GridSpec
-        self.axesav = [self.figavplt.add_subplot(gs[0]), self.figavplt.add_subplot(gs[1])]
+        # # Create axes from GridSpec
+        # self.axesav = [self.figavplt.add_subplot(gs[0]), self.figavplt.add_subplot(gs[1])]
       
-        # self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
+        # # self.figavplt,self.axesav=plt.subplots(nrows=1,ncols=2,figsize=(12,5))
         
-        colors = ['r', 'b', 'g']
-        markers = ['^', 'o', 's']
-        labels = ['Case 1', 'Case 2', 'Case 3']
+        # colors = ['r', 'b', 'g']
+        # markers = ['^', 'o', 's']
+        # labels = ['Case 1', 'Case 2', 'Case 3']
         
-        # Initialize lists to store all plot objects
-        self.avpltT = []
-        self.avpltcl = []
+        # # Initialize lists to store all plot objects
+        # self.avpltT = []
+        # self.avpltcl = []
         
-        for i in range(self.inputraw_lstm.shape[0]):
-            # plot() returns a list, so we append the first element [0]
-            pltT = self.axesav[0].plot(self.inputtime/3600, self.transmulthTtil_padded_avg[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
-            pltcl = self.axesav[1].plot(self.inputtime/3600, self.transmulthMtil_padded_avg[i], 
-                                color=colors[i], marker=markers[i], markersize=3, 
-                                label=labels[i], linestyle='none')
+        # for i in range(self.inputraw_lstm.shape[0]):
+            # # plot() returns a list, so we append the first element [0]
+            # pltT = self.axesav[0].plot(self.inputtime/3600, self.transmulthTtil_padded_avg[i], 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
+            # pltcl = self.axesav[1].plot(self.inputtime/3600, self.transmulthMtil_padded_avg[i], 
+                                # color=colors[i], marker=markers[i], markersize=3, 
+                                # label=labels[i], linestyle='none')
             
-            self.avpltT.append(pltT[0])  # Append the Line2D object
-            self.avpltcl.append(pltcl[0])
+            # self.avpltT.append(pltT[0])  # Append the Line2D object
+            # self.avpltcl.append(pltcl[0])
         
         
-        #self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
-        self.axesav[0].set_xlabel(r'Time(hr)')
-        self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
-        self.axesav[0].set_title('Average temperature vs time')
-        #self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
-        self.axesav[1].set_xlabel(r'Time(hr)')
-        self.axesav[1].set_ylabel(r'Moisture content (db)')
-        self.axesav[1].set_title('Moisture content(db) vs time')
+        # #self.avpltT=self.axesav[0].plot(self.inputtime,self.transmulthTtil_padded_avg,'b^',markersize=4)
+        # self.axesav[0].set_xlabel(r'Time(hr)')
+        # self.axesav[0].set_ylabel(r'Temperature $\left(^oC\right)$')
+        # self.axesav[0].set_title('Average temperature vs time')
+        # #self.avpltcl=self.axesav[1].plot(self.inputtime,self.transmulthMtil_padded_avg,'b^',markersize=4)
+        # self.axesav[1].set_xlabel(r'Time(hr)')
+        # self.axesav[1].set_ylabel(r'Moisture content (db)')
+        # self.axesav[1].set_title('Moisture content(db) vs time')
         
-        self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
+        # self.make_rect(0.5, self.axesav, ['SE', 'NE'], 0.2)
         
-        return self.figavplt
+        # return self.figavplt
     
     def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma", web=True):
 
@@ -418,6 +514,301 @@ class PhysComputations(InputComputations):
 
     def cl_contour_data(self, tstind):
         return self.phys_contour_plots('M',tstind, clr="viridis")
+
+class BactComputations(InputComputations):
+    def __init__(self):
+        pass       
+ 
+    def _setup_widgets(self):
+
+        
+        self.entry_widgets = [self.D_ref, self.T_ref, self.RH_ref, self.z_T, self.z_RH] #, 
+                             # self.k_0, self.Ea, self.beta, self.awref]
+        
+        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+        
+        self.phys_unit = None
+        self.params = np.empty(9)
+        self.params = [3.6, 80, 70, 12.62, 22.6]
+        
+    def get_aw(self): 
+        # Replace negative values with 0 in the required arrays
+        self.phys_unit.transmulthTtil_padded_dec = np.where(
+            self.phys_unit.transmulthTtil_padded_dec < 0, 
+            0, 
+            self.phys_unit.transmulthTtil_padded_dec
+        )
+
+        self.phys_unit.transmulthcltil_padded_dec = np.where(
+            self.phys_unit.transmulthcltil_padded_dec < 0, 
+            0, 
+            self.phys_unit.transmulthcltil_padded_dec
+        )
+        
+        self.all_aw = 1-np.exp(-3e-5*(self.phys_unit.transmulthTtil_padded_dec-228.75)*(self.phys_unit.transmulthcltil_padded_dec*0.018/(0.12*1596)*100)**1.24)
+        print("water activity: all", self.all_aw)
+        
+        self.Tdat_repack = self.phys_unit.transmulthTtil_padded_dec[:,:,14, 0] 
+        self.cldat_repack = self.phys_unit.transmulthcltil_padded_dec[:,:,14, 0] 
+        print("Tdat_repack: ", self.Tdat_repack)
+        print("cldat_repack: ", self.cldat_repack)
+        
+        self.awdat_repack=self.all_aw[:,:,14,0]
+        # self.awdat_repack=1-np.exp(-3e-5*(self.Tdat_repack-228.75)*(self.cldat_repack*0.018/(0.12*1596)*100)**1.24)
+        print("water activity: ", self.awdat_repack) # will have 3 datasets
+        
+
+    
+    def bigelow_data(self,single_data):
+        # Use parameters from sliders
+        Dref = single_data[1]*60
+        
+        Tref = single_data[2] #- 273.15  # Convert from Kelvin back to Celsius for calculation
+        Zref = single_data[3]  # RH_ref (%)
+        Z_T = single_data[4]  # z_T (C)
+        Z_RH = single_data[5] # z_RH (%)
+
+        #case = 0
+        # self.y_deactivation = 10**((self.Tdat_repack - 273.15 - Tref) / Z_T * (self.awdat_repack * 100 - Zref) / Z_RH) # has 3 datasets
+        self.D_all = 10**((self.phys_unit.transmulthTtil_padded_dec - 273.15 - Tref) / Z_T * (self.all_aw * 100 - Zref) / Z_RH) # has 3 datasets
+        self.y_deactivation = self.D_all[:,:,14,0]
+        # the temp part will always be negative if T-ref is 80
+        # the water activity will go from positive to negative
+        # once it is negative, assuming that at later times, temperature does not significantly affect water activity, 
+        # you will have that lower temperatures produce more of a log reduction. 
+        # (this is the point at which perhaps we need different kinetic data) 
+        self.log_red_0 = np.empty([3,1221])
+        self.log_red_all = np.empty([3,1221,30,60])
+        
+        print("D_all: ", self.D_all)
+        
+        for i in range(3): 
+            
+            self.log_red_0[i] = scipy.integrate.cumulative_trapezoid(
+                self.y_deactivation[i], 
+                self.inputtime[:, 0], 
+                axis=0, 
+                initial=0
+            ) / Dref
+            
+            self.log_red_all[i] = scipy.integrate.cumulative_trapezoid(
+                self.D_all[i], 
+                self.inputtime[:, 0], 
+                axis=0, 
+                initial=0
+            ) / Dref
+        
+        print("y_deactivation: ", self.y_deactivation)
+        print("shape: ", self.y_deactivation.shape)
+        print("log_red_0: ", self.log_red_0)
+        print("shape: ", self.log_red_0.shape)
+        print("log_red_all: ", self.log_red_all)
+        print("shape: ", self.log_red_all.shape)   
+    
+    def arrhenius_data(self):
+               
+        k_0=3.31e48/60
+        Ea=311.9e3
+        beta=7.3
+        awref=0.8
+        # k_0=self.params[5] * 1e38 /60
+        # Ea=self.params[6] *1e3
+        # beta=self.params[7] 
+        # awref=self.params[8] 
+        
+        
+        self.k_arr = np.empty([3,1221])
+        self.log_red_arr = np.empty([3,1221])
+        # case =0
+        
+        for i in range(3): 
+            
+            self.k_arr[i]=k_0*np.exp((Ea/8.314/self.Tdat_repack[i])*beta*(awref-self.awdat_repack[i]))
+            print("k_arr: ", self.k_arr)
+            
+            self.log_red_arr[i]=1/np.log(10)*scipy.integrate.cumulative_trapezoid(self.k_arr[i],self.inputtime[:,0],axis=0,initial=0) # to be plotted the same way as mdpt temp
+            
+            print("log_red_arr: ", self.log_red_arr)
+        
+    def predrawn_plots(self):
+        
+        print("=== Starting predrawn_plots ===")
+    
+        self.bigelow_data()
+        print("bigelow_data completed")
+        
+        self.arrhenius_data()
+        print("arrhenius_data completed")
+        
+        
+        self.figbact=plt.figure(figsize=(12,5))
+        gs = gridspec.GridSpec(1, 2, figure=self.figbact, 
+                          wspace=0.4,  # Increased horizontal space between subplots
+                          left=0.08,   # Left margin
+                          right=0.96,  # Right margin
+                          bottom=0.12, # Bottom margin
+                          top=0.92)    # Top margin
+    
+        # Create axes from GridSpec
+        self.axesbact = [self.figbact.add_subplot(gs[0]), self.figbact.add_subplot(gs[1])]
+        
+        #self.figpnt, self.axespnt = plt.subplots(nrows=1, ncols=2, figsize=(12, 5))
+        # print(f"Figure created: {self.figpnt}")
+        # print(f"Axes created: {self.axespnt}")
+
+        
+        colors = ['r', 'b', 'g']
+        markers = ['^', 'o', 's']
+        labels = ['Case 1', 'Case 2', 'Case 3']
+        
+        # Initialize lists to store all plot objects
+        self.pntpltbl = []
+        self.pntpltar = []
+        
+        # for i in range(self.inputraw_lstm.shape[0]):
+        for i in range(3):
+
+            
+            print(f"Plotting data for case {i}")
+            print(f"inputtime shape: {self.inputtime.shape}")
+            print(f"log_red_0 shape: {self.log_red_0.shape}")
+            print(f"log_red_arr shape: {self.log_red_arr.shape}")
+            # plot() returns a list, so we append the first element [0]
+            blpnt = self.axesbact[0].plot(self.inputtime/3600, self.log_red_0[i], 
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            arpnt = self.axesbact[1].plot(self.inputtime/3600, self.log_red_arr[i],
+                                color=colors[i], marker=markers[i], markersize=3, 
+                                label=labels[i], linestyle='none')
+            
+            self.pntpltbl.append(blpnt[0])  # Append the Line2D object
+            self.pntpltar.append(arpnt[0])
+
+        
+        self.axesbact[0].set_title('Bigelow Model')
+        self.axesbact[1].set_title('Arrhenius Model')
+        self.axesbact[0].set_xlabel(r'Time(hr)')
+        self.axesbact[1].set_xlabel(r'Time(hr)')
+        self.axesbact[0].set_ylabel(r'Log reduction in cfu')
+        self.axesbact[1].set_ylabel(r'Log reduction in cfu')
+        
+        asp_ratio = self.phys_unit.mesh_aspect_ratio
+        self.make_rect(asp_ratio, self.axesbact, ['NW', 'NW'], 0.2)
+        
+        self.midpoint_plots_widget = FigureCanvasKivyAgg(self.figbact)
+        #self.add_widget(self.canvas_widget)
+        
+        print(f"Canvas created: {self.midpoint_plots_widget}")
+        print(f"Canvas size: {self.midpoint_plots_widget.size}")
+        
+        return self.midpoint_plots_widget
+    
+    def bigelow_contour(self, tstind):
+        for valspind in range(3): 
+            for tstpind in range(1221): 
+                
+                # Validate data before contour plotting
+                if np.any(np.isnan(self.log_red_all[valspind][tstpind])):
+                    print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping bigelow contour plot.")
+                    print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.log_red_all[valspind][tstpind-1])
+                    print(f"Most troublesome values of these: ", self.log_red_all[valspind,tstpind-1,25:,50:])
+                    np.savetxt("bad_bigelow.csv", self.log_red_all[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_temps.csv", self.phys_unit.transmulthTtil_padded_dec[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_cl.csv", self.phys_unit.transmulthcltil_padded_dec[valspind][tstpind], delimiter=",")
+                    return None
+                    
+                if np.any(np.isinf(self.log_red_all[valspind][tstpind])):
+                    print(f"Warning: Inf values detected at valspind={valspind}, tstind={tstpind}. Skipping bigelow contour plot.")
+                    return None
+
+                # Check if data has sufficient variation for contouring
+                # data_min = np.min(self.log_red_all[valspind][tstind])
+                # data_max = np.max(self.log_red_all[valspind][tstind])
+                # if np.isclose(data_min, data_max, rtol=1e-9):
+                    # print(f"Warning: Uniform data at valspind={valspind}, tstind={tstind}. Skipping contour plot.")
+                    # return
+        
+        print("Graph should have passed the checks")
+        return self.contour_plot('bact', 
+                                  tstind, 
+                                  "plasma", 
+                                  1e8/(10**self.log_red_all), 
+                                  self.phys_unit.meshplotx, 
+                                  self.phys_unit.meshploty, 
+                                  self.phys_unit.u1_result, 
+                                  self.phys_unit.u2_result)
+        
+    def aw_contour(self, tstind): 
+        for valspind in range(3): 
+            for tstpind in range(1221): 
+                
+                # Validate data before contour plotting
+                if np.any(np.isnan(self.all_aw[valspind][tstpind])):
+                    print(f"Warning: NaN values detected at valspind={valspind}, tstind={tstpind}. Skipping aw contour plot.")
+                    print(f"Previous values at valspind={valspind}, tstind={tstpind-1} before they exploded: ", self.all_aw[valspind][tstpind-1])
+                    print(f"Most troublesome values of these: ", self.all_aw[valspind,tstpind-1,25:,50:])
+                    np.savetxt("bad_aw.csv", self.all_aw[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_temps.csv", self.phys_unit.transmulthTtil_padded_dec[valspind][tstpind], delimiter=",")
+                    np.savetxt("bad_cl.csv", self.phys_unit.transmulthcltil_padded_dec[valspind][tstpind], delimiter=",")
+                    return None
+                    
+                if np.any(np.isinf(self.all_aw[valspind][tstpind])):
+                    print(f"Warning: Inf values detected at valspind={valspind}, tstind={tstpind}. Skipping aw contour plot.")
+                    return None
+
+                # Check if data has sufficient variation for contouring
+                # data_min = np.min(self.all_aw[valspind][tstind])
+                # data_max = np.max(self.all_aw[valspind][tstind])
+                # if np.isclose(data_min, data_max, rtol=1e-9):
+                    # print(f"Warning: Uniform data at valspind={valspind}, tstind={tstind}. Skipping contour plot.")
+                    # return
+        print("Graph should have passed the checks")
+        return self.contour_plot('aw', 
+                                  tstind, 
+                                  "plasma", 
+                                  self.all_aw, 
+                                  self.phys_unit.meshplotx, 
+                                  self.phys_unit.meshploty, 
+                                  self.phys_unit.u1_result, 
+                                  self.phys_unit.u2_result)
+        
+    
+    def update_plots(self, instance=None):
+        
+        for i in range(len(self.pntpltbl)):
+            self.pntpltbl[i].set_data(self.inputtime/3600, self.log_red_0[i])
+            self.pntpltar[i].set_data(self.inputtime/3600, self.log_red_arr[i])
+
+        # Recalculate limits and update views for all axes
+        for ax in [self.axesbact[0], self.axesbact[1]]:
+            ax.relim()
+            ax.autoscale_view()
+        
+        # Single draw call for the entire figure
+        #self.avg_plots_widget.draw()
+        self.midpoint_plots_widget.draw()
+        right_offset = self.axesbact[1].get_position()
+        left_offset = self.axesbact[0].get_position()
+        print("right offset: ", right_offset, " left offset: ", left_offset)
+        
+        self.bigelow_contour(730)
+        self.aw_contour(730)
+        print("Both graphs should have been updated to reflect the new cases")
+
+        
+        x=1
+    
+    def on_compute_button(self, instance):
+
+        self.process_data()
+        self.get_aw()
+        self.bigelow_data()
+        self.arrhenius_data()
+                
+        self.update_plots(instance)
+     
+     
+
         
 @app.route("/")
 def index():
@@ -466,6 +857,8 @@ def compute():
     try:
         payload = request.get_json()
         multi_data = payload["data"]  # [range][case], shape [5][3]
+        single_data = payload["singleData"]  # flat array [customRange6, 7, 8, ...]
+        print("Received single_data:", single_data)
 
         # Convert to numpy array for PhysModel
         multi_data_np = np.array(multi_data, dtype=float)
@@ -496,6 +889,10 @@ def compute():
         print("plots keys:", list(plots.keys()))
         for k, v in plots.items():
             print(f"  {k}: type={type(v)}, length={len(v) if v else 'None'}, preview={str(v)[:100] if v else 'None'}")
+            
+            
+        bact.get_aw()
+        # bact.bigelow_data(single_data)
 
 
         return jsonify({
@@ -511,6 +908,8 @@ def compute():
         
 phys = PhysComputations()
 phys.preload_files()
+bact = BactComputations()
+bact.phys_unit = phys
 if __name__ == "__main__":
     app.run(debug=True)
     

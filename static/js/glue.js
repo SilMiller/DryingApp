@@ -86,7 +86,7 @@
   });
 
 
-// Debounce helper to avoid firing on every pixel of drag
+// related to the timestamp slider
 function debounce(fn, delay) {
   let timer;
   return (...args) => {
@@ -105,7 +105,6 @@ async function fetchPlots(tstmp) {
 
 const debouncedFetch = debounce(fetchPlots, 150);
 
-// Call this once after /compute finishes successfully
 function initSlider() {
   const sliderContainer = document.getElementById("tst-container");
   const slider = document.getElementById("timestamp1");
@@ -119,6 +118,7 @@ function initSlider() {
   });
 }
 
+// for all
 
 async function computeResult() {
 	const spans = document.querySelectorAll('.case-value');
@@ -130,11 +130,16 @@ async function computeResult() {
 		const caseIdx  = parseInt(span.dataset.case) - 1;
 		data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
 	});
+	const maxSingleRange = Math.max(...Array.from(document.querySelectorAll('input[id^="customRange"]')).map(el => parseInt(el.id.replace('customRange', ''))));
+	const singleData = Array.from({ length: maxSingleRange - numRanges }, (_, i) => {
+		const el = document.getElementById(`customRange${numRanges + i + 1}`);
+		return el ? parseFloat(el.value) || 0 : null;
+	});
 
 	const response = await fetch("/compute", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ data })
+		body: JSON.stringify({ data, singleData })
 	});
 	const result = await response.json();
 	
