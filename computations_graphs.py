@@ -164,12 +164,16 @@ class InputComputations:
                                          data, meshplotx, meshploty,
                                          u1_result, u2_result)
         buf = io.StringIO()
-        fig.savefig(buf, format='svg', bbox_inches='tight')
-        plt.close(fig)
-        # Clear the stored figure ref so Kivy doesn't reuse a closed fig
-        setattr(self, 'figcon' + plot_type, None)
-        buf.seek(0)
-        return buf.getvalue()        
+        try:
+            fig.savefig(buf, format='svg', bbox_inches='tight')
+            buf.seek(0)
+            svg_string = buf.getvalue()
+            return svg_string
+        finally:
+            buf.close()        # Always close the buffer
+            plt.close(fig)     # Always close the figure
+            setattr(self, 'figcon' + plot_type, None)
+      
         
     def make_rect(self, asp_ratio, axes, positions=['NW', 'NW'], size=0.2):  # this assumes that there are two plots side by side
         

@@ -113,7 +113,7 @@ async function fetchPlots(endpoint, tstmp) {
   }
 }
 
-const debouncedFetch = debounce(fetchPlots, 150);
+const debouncedFetch = debounce(fetchPlots, 200);
 
 // Generic slider init — works for any slider/label/container triple
 function initSlider(containerId, sliderId, labelId, endpoint) {
@@ -125,7 +125,7 @@ function initSlider(containerId, sliderId, labelId, endpoint) {
 
   const debouncedFetch = debounce(
     (val) => fetchPlots(endpoint, val),
-    150
+    200
   );
 
   slider.addEventListener("input", () => {
