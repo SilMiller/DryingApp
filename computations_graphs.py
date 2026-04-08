@@ -764,6 +764,7 @@ def compute():
             # add other plot types here with their own functions, e.g.:
             # 'plot-container-scatter': phys.some_other_plot_svg(),
         }
+        plt.clf()
         print("plots keys:", list(plots_bact.keys()))
         for k, v in plots_bact.items():
             print(f"  {k}: type={type(v)}, length={len(v) if v else 'None'}, preview={str(v)[:100] if v else 'None'}")

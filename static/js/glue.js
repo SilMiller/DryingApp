@@ -84,11 +84,33 @@ function debounce(fn, delay) {
   };
 }
 
-// Generic fetch-and-render, endpoint is '/plotcont' or '/plotbact'
 async function fetchPlots(endpoint, tstmp) {
-  const response = await fetch(`${endpoint}?tstmp=${tstmp}`);
-  const result = await response.json();
-  if (result.plots) renderPlots(result.plots);
+  try {
+    const response = await fetch(`${endpoint}?tstmp=${tstmp}`);
+    
+    // Check if response is OK
+    if (!response.ok) {
+      console.error(`Server error: ${response.status} ${response.statusText}`);
+      const text = await response.text();
+      console.error('Response body:', text);
+      return;
+    }
+    
+    // Check if response is actually JSON
+    const contentType = response.headers.get("content-type");
+    if (!contentType || !contentType.includes("application/json")) {
+      const text = await response.text();
+      console.error('Expected JSON but got:', contentType, text);
+      return;
+    }
+    
+    const result = await response.json();
+    if (result.plots) renderPlots(result.plots);
+    
+  } catch (error) {
+    console.error('Fetch error:', error);
+    // Optionally show user-friendly error message
+  }
 }
 
 const debouncedFetch = debounce(fetchPlots, 150);
