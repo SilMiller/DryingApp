@@ -12,6 +12,7 @@ import scipy
 from matplotlib import gridspec
 import matplotlib.patches as patches
 import io, base64
+import traceback
 
 
 import time
@@ -694,19 +695,25 @@ def timed_contour_plot():
         return jsonify({"status": "ok", "plots": plots})
 
     except Exception as e:
-        import traceback
+
         traceback.print_exc()
         return jsonify({"status": "error", "message": str(e)}), 500
         
 @app.route("/plotbact")
 def plotbact():
-    tstmp = int(request.args.get("tstmp", 730))
-    tstind = to_tstind(tstmp)
-    plots_bact = {
-        'plot-container-bigelow': bact.bigelow_contour(tstind),
-        'plot-container-aw':      bact.aw_contour(tstind),
-    }
-    return jsonify({"plots": plots_bact})
+    try: 
+        tstmp = int(request.args.get("tstmp", 730))
+        tstind = to_tstind(tstmp)
+        plots_bact = {
+            'plot-container-bigelow': bact.bigelow_contour(tstind),
+            'plot-container-aw':      bact.aw_contour(tstind),
+        }
+        return jsonify({"plots": plots_bact})
+        
+    except Exception as e: 
+        
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route("/compute", methods=["POST"])
 def compute():
