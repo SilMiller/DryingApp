@@ -708,7 +708,7 @@ def plotbact():
             'plot-container-bigelow': bact.bigelow_contour(tstind),
             'plot-container-aw':      bact.aw_contour(tstind),
         }
-        return jsonify({"plots": plots_bact})
+        return jsonify({"status": "ok", "plots": plots_bact})
         
     except Exception as e: 
         
