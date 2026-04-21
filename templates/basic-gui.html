@@ -158,8 +158,10 @@
 				<div class="row">
 
 				  <div class="col text-center">
-					<button class="btn btn-primary" onclick="computeResult()">Compute (temp × RH)</button>
-					<p class="mt-2">Result: <strong id="result">—</strong></p>
+					<button class="btn btn-primary" onclick="computeResult()">Compute</button>
+					<div class="spinner-border text-primary mx-2" role="status">
+					  <span class="visually-hidden" id="while-phys-compute">Loading...</span>
+                    </div>
 				  </div>
 				</div>
 			
