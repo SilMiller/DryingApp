@@ -174,7 +174,7 @@ async function computeResult() {
 		const img = document.getElementById("plot-img");
 		img.src = "data:image/png;base64," + result.plot;
 		img.style.display = "block";
-		document.getElementById("result").textContent = result.status;
+		//document.getElementById("result").textContent = result.status;
 
 		// Bacteria plot
 		const imgBact = document.getElementById("plot-img-bact");
