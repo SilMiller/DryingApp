@@ -224,10 +224,9 @@ function debounce(fn, delay) {
     timer = setTimeout(() => fn(...args), delay);
   };
 }
-
 // Function to fetch updated contour plots for a specific timestamp
 async function updateContourPlots(timestamp) {
-console.log("=== updateContourPlots called with timestamp:", timestamp);
+    console.log("=== updateContourPlots called with timestamp:", timestamp);
     
     // Check if the contour plot container has an SVG (meaning a contour plot is displayed)
     const contourContainer = document.getElementById('plot-container-T');
@@ -240,8 +239,8 @@ console.log("=== updateContourPlots called with timestamp:", timestamp);
         console.log("No contour displayed, exiting early");
         return; // No contour plot displayed, do nothing
     }
-	console.log("Fetching updated contours from /update_contours");
-	
+    console.log("Fetching updated contours from /update_contours");
+    
     try {
         const response = await fetch("/update_contours", {
             method: "POST",
@@ -250,27 +249,15 @@ console.log("=== updateContourPlots called with timestamp:", timestamp);
         });
         
         const result = await response.json();
-		console.log("Result received:", result);
+        console.log("Result received:", result);
         
         // Update regular contour plots
         if (result.plots) {
             for (const [key, svgString] of Object.entries(result.plots)) {
                 const plotDiv = document.getElementById(`${key}`);
-				console.log(`Updating ${key}`);
+                console.log(`Updating ${key}`);
                 if (plotDiv && plotDiv.style.display !== "none") {
                     plotDiv.innerHTML = svgString;
-                }
-            }
-        }
-        
-        // Update bacteria contour plots
-        if (result.plots_bact) {
-            for (const [key, svgString] of Object.entries(result.plots_bact)) {
-                const plotDiv = document.getElementById(`${key}`);
-				console.log(`Updating ${key}`);
-                if (plotDiv && plotDiv.style.display !== "none") {
-                    plotDiv.innerHTML = svgString;
-					console.log(`successfully updated ${key}`);
                 }
             }
         }
@@ -279,24 +266,72 @@ console.log("=== updateContourPlots called with timestamp:", timestamp);
     }
 }
 
-// Debounced version for the slider
-const debouncedUpdateContours = debounce(updateContourPlots, 300);
-
-// Attach to your timestamp slider
-document.addEventListener('DOMContentLoaded', function() {
-    const timestampSlider = document.getElementById('timestamp-slider1'); // Replace with your actual slider ID
+// Function to fetch updated bacteria contour plots for a specific timestamp
+async function updateContourPlotsBact(timestamp) {
+    console.log("=== updateContourPlotsBact called with timestamp:", timestamp);
     
-    if (timestampSlider) {
+    // Check if the bacteria contour plot container has an SVG
+    const contourContainerBact = document.getElementById('plot-container-bigelow');
+    console.log("contourContainerBact found:", !!contourContainerBact);
+    
+    const hasContourDisplayedBact = contourContainerBact && contourContainerBact.querySelector('svg');
+    console.log("hasContourDisplayedBact (SVG present):", !!hasContourDisplayedBact);
+    
+    if (!hasContourDisplayedBact) {
+        console.log("No bacteria contour displayed, exiting early");
+        return; // No contour plot displayed, do nothing
+    }
+    console.log("Fetching updated bacteria contours from /update_contours_bact");
+    
+    try {
+        const response = await fetch("/update_contours_bact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ timestamp: timestamp })
+        });
+        
+        const result = await response.json();
+        console.log("Result received:", result);
+        
+        // Update bacteria contour plots
+        if (result.plots_bact) {
+            for (const [key, svgString] of Object.entries(result.plots_bact)) {
+                const plotDiv = document.getElementById(`${key}`);
+                console.log(`Updating ${key}`);
+                if (plotDiv && plotDiv.style.display !== "none") {
+                    plotDiv.innerHTML = svgString;
+                    console.log(`successfully updated ${key}`);
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Error updating bacteria contour plots:", error);
+    }
+}
+
+// Debounced versions for the sliders
+const debouncedUpdateContours = debounce(updateContourPlots, 300);
+const debouncedUpdateContoursBact = debounce(updateContourPlotsBact, 300);
+
+// Attach to your timestamp sliders
+document.addEventListener('DOMContentLoaded', function() {
+    const timestampSlider1 = document.getElementById('timestamp-slider1');
+    
+    if (timestampSlider1) {
         // Use 'change' event to trigger only on release
-        timestampSlider.addEventListener('change', function() {
+        timestampSlider1.addEventListener('change', function() {
             const timestamp = parseInt(this.value);
             updateContourPlots(timestamp);
         });
-        
-        // Optional: use 'input' with debounce for real-time updates while dragging
-        // timestampSlider.addEventListener('input', function() {
-        //     const timestamp = parseInt(this.value);
-        //     debouncedUpdateContours(timestamp);
-        // });
+    }
+    
+    const timestampSlider2 = document.getElementById('timestamp-slider2');
+    
+    if (timestampSlider2) {
+        // Use 'change' event to trigger only on release
+        timestampSlider2.addEventListener('change', function() {
+            const timestamp = parseInt(this.value);
+            updateContourPlotsBact(timestamp);
+        });
     }
 });

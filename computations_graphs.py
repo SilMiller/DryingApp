@@ -734,7 +734,26 @@ def update_contours():
             # add other plot types here with their own functions, e.g.:
             # 'plot-container-scatter': phys.some_other_plot_svg(),
         }
+
+        return jsonify({
+            'status': 'success',
+            'plots': plots
+        })
         
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+        
+@app.route('/update_contours_bact', methods=['POST'])
+def update_contours_bact():
+    """Update contour plots for a new timestamp without recomputing everything."""
+    try:
+        data = request.get_json()
+        timestamp = data.get('timestamp')  # Default to 730 if not provided
+        tstind = to_tstind(timestamp)
+
         plots_bact = {
             'plot-container-bigelow': bact.bigelow_contour(tstind),
             'plot-container-aw': bact.aw_contour(tstind),
@@ -744,7 +763,6 @@ def update_contours():
         
         return jsonify({
             'status': 'success',
-            'plots': plots,
             'plots_bact': plots_bact
         })
         
