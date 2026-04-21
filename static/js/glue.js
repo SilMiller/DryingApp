@@ -75,45 +75,38 @@
   });
 
 
-// related to the timestamp slider
-function debounce(fn, delay) {
-  let timer;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), delay);
-  };
-}
 
-async function fetchPlots(endpoint, tstmp) {
-  try {
-    const response = await fetch(`${endpoint}?tstmp=${tstmp}`);
-    
-    // Check if response is OK
-    if (!response.ok) {
-      console.error(`Server error: ${response.status} ${response.statusText}`);
-      const text = await response.text();
-      console.error('Response body:', text);
-      return;
-    }
-    
-    // Check if response is actually JSON
-    const contentType = response.headers.get("content-type");
-    if (!contentType || !contentType.includes("application/json")) {
-      const text = await response.text();
-      console.error('Expected JSON but got:', contentType, text);
-      return;
-    }
-    
-    const result = await response.json();
-    if (result.plots) renderPlots(result.plots);
-    
-  } catch (error) {
-    console.error('Fetch error:', error);
-    // Optionally show user-friendly error message
-  }
-}
 
-const debouncedFetch = debounce(fetchPlots, 200);
+// async function fetchPlots(endpoint, tstmp) {
+  // try {
+    // const response = await fetch(`${endpoint}?tstmp=${tstmp}`);
+    
+    // // Check if response is OK
+    // if (!response.ok) {
+      // console.error(`Server error: ${response.status} ${response.statusText}`);
+      // const text = await response.text();
+      // console.error('Response body:', text);
+      // return;
+    // }
+    
+    // // Check if response is actually JSON
+    // const contentType = response.headers.get("content-type");
+    // if (!contentType || !contentType.includes("application/json")) {
+      // const text = await response.text();
+      // console.error('Expected JSON but got:', contentType, text);
+      // return;
+    // }
+    
+    // const result = await response.json();
+    // if (result.plots) renderPlots(result.plots);
+    
+  // } catch (error) {
+    // console.error('Fetch error:', error);
+    // // Optionally show user-friendly error message
+  // }
+// }
+
+// const debouncedFetch = debounce(fetchPlots, 200);
 
 // Generic slider init — works for any slider/label/container triple
 function initSlider(containerId, sliderId, labelId, endpoint) {
@@ -183,19 +176,127 @@ async function computeResult() {
 
 
 	// Render all SVG plots — no separate fetch calls needed
-	renderPlots(result.plots);
-	renderPlots(result.plots_bact);
-	initSlider("tst-container",  "timestamp1", "timestampValue1", "/plotcont");
-	initSlider("tst-container2", "timestamp2", "timestampValue2", "/plotbact");
-}
+	// renderPlots(result.plots);
+	// renderPlots(result.plots_bact);
+	// initSlider("tst-container",  "timestamp1", "timestampValue1", "/plotcont");
+	// initSlider("tst-container2", "timestamp2", "timestampValue2", "/plotbact");
+	
+	// Multiple contour plots (SVG)
+	if (result.plots) {
+		for (const [key, svgString] of Object.entries(result.plots)) {
+			const plotDiv = document.getElementById(`${key}`);
+			if (plotDiv) {
+				plotDiv.innerHTML = svgString;
+				plotDiv.style.display = "block";
+			}
+		}
+	}
 
-function renderPlots(plots) {
-	for (const [containerId, svg] of Object.entries(plots)) {
-		const container = document.getElementById(containerId);
-		if (container) {
-			container.innerHTML = svg;
-		} else {
-			console.warn(`No container found for plot: ${containerId}`);
+	// Multiple bacteria contour plots (SVG)
+	if (result.plots_bact) {
+		for (const [key, svgString] of Object.entries(result.plots_bact)) {
+			const plotDiv = document.getElementById(`${key}`);
+			if (plotDiv) {
+				plotDiv.innerHTML = svgString;
+				plotDiv.style.display = "block";
+			}
 		}
 	}
 }
+
+// function renderPlots(plots) {
+	// for (const [containerId, svg] of Object.entries(plots)) {
+		// const container = document.getElementById(containerId);
+		// if (container) {
+			// container.innerHTML = svg;
+		// } else {
+			// console.warn(`No container found for plot: ${containerId}`);
+		// }
+	// }
+// }
+
+
+// related to the timestamp slider
+function debounce(fn, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+// Function to fetch updated contour plots for a specific timestamp
+async function updateContourPlots(timestamp) {
+console.log("=== updateContourPlots called with timestamp:", timestamp);
+    
+    // Check if the contour plot container has an SVG (meaning a contour plot is displayed)
+    const contourContainer = document.getElementById('plot-container-T');
+    console.log("contourContainer found:", !!contourContainer);
+    
+    const hasContourDisplayed = contourContainer && contourContainer.querySelector('svg');
+    console.log("hasContourDisplayed (SVG present):", !!hasContourDisplayed);
+    
+    if (!hasContourDisplayed) {
+        console.log("No contour displayed, exiting early");
+        return; // No contour plot displayed, do nothing
+    }
+	console.log("Fetching updated contours from /update_contours");
+	
+    try {
+        const response = await fetch("/update_contours", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ timestamp: timestamp })
+        });
+        
+        const result = await response.json();
+		console.log("Result received:", result);
+        
+        // Update regular contour plots
+        if (result.plots) {
+            for (const [key, svgString] of Object.entries(result.plots)) {
+                const plotDiv = document.getElementById(`${key}`);
+				console.log(`Updating ${key}`);
+                if (plotDiv && plotDiv.style.display !== "none") {
+                    plotDiv.innerHTML = svgString;
+                }
+            }
+        }
+        
+        // Update bacteria contour plots
+        if (result.plots_bact) {
+            for (const [key, svgString] of Object.entries(result.plots_bact)) {
+                const plotDiv = document.getElementById(`${key}`);
+				console.log(`Updating ${key}`);
+                if (plotDiv && plotDiv.style.display !== "none") {
+                    plotDiv.innerHTML = svgString;
+					console.log(`successfully updated ${key}`);
+                }
+            }
+        }
+    } catch (error) {
+        console.error("Error updating contour plots:", error);
+    }
+}
+
+// Debounced version for the slider
+const debouncedUpdateContours = debounce(updateContourPlots, 300);
+
+// Attach to your timestamp slider
+document.addEventListener('DOMContentLoaded', function() {
+    const timestampSlider = document.getElementById('timestamp-slider1'); // Replace with your actual slider ID
+    
+    if (timestampSlider) {
+        // Use 'change' event to trigger only on release
+        timestampSlider.addEventListener('change', function() {
+            const timestamp = parseInt(this.value);
+            updateContourPlots(timestamp);
+        });
+        
+        // Optional: use 'input' with debounce for real-time updates while dragging
+        // timestampSlider.addEventListener('input', function() {
+        //     const timestamp = parseInt(this.value);
+        //     debouncedUpdateContours(timestamp);
+        // });
+    }
+});

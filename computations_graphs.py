@@ -665,14 +665,14 @@ class BactComputations(InputComputations):
 def index():
     return render_template("basic-gui.html")
 
-@app.route('/plot/<plot_type>/<int:tstind>')
-def get_plot(plot_type, tstind):
-    if plot_type not in ('T', 'M'):
-        return "Invalid plot type", 400
+# @app.route('/plot/<plot_type>/<int:tstind>')
+# def get_plot(plot_type, tstind):
+    # if plot_type not in ('T', 'M'):
+        # return "Invalid plot type", 400
 
-    clr = "plasma" if plot_type == 'T' else "viridis"
-    svg = model.phys_contour_plots(plot_type, tstind, clr=clr, web=True)
-    return Response(svg, mimetype='image/svg+xml')
+    # clr = "plasma" if plot_type == 'T' else "viridis"
+    # svg = model.phys_contour_plots(plot_type, tstind, clr=clr, web=True)
+    # return Response(svg, mimetype='image/svg+xml')
  
 def to_tstind(tmstp): 
     tmstp = tmstp*3600
@@ -685,39 +685,74 @@ def to_tmstp(tstind):
     
     return (int(inputtime[tstind,0]))/3600 
     
-@app.route("/plotcont", methods=["GET"])
-def timed_contour_plot():
-    try:
-        tstmp = int(request.args.get("tstmp", 1.5))
-        tstind = to_tstind(tstmp)
+# @app.route("/plotcont", methods=["GET"])
+# def timed_contour_plot():
+    # try:
+        # tstmp = int(request.args.get("tstmp", 1.5))
+        # # tstind = to_tstind(tstmp)
+        # tstind = 730
+        # plots = {
+            # 'plot-container-T': phys.phys_contour_plots('T', tstind, clr='plasma', web=True),
+            # 'plot-container-M': phys.phys_contour_plots('M', tstind, clr='viridis', web=True),
+        # }
 
+        # return jsonify({"status": "ok", "plots": plots})
+
+    # except Exception as e:
+
+        # traceback.print_exc()
+        # return jsonify({"status": "error", "message": str(e)}), 500
+        
+# @app.route("/plotbact")
+# def plotbact():
+    # try: 
+        # tstmp = int(request.args.get("tstmp", 730))
+        # # tstind = to_tstind(tstmp)
+        # tstind = 730
+        # plots_bact = {
+            # 'plot-container-bigelow': bact.bigelow_contour(tstind),
+            # 'plot-container-aw':      bact.aw_contour(tstind),
+        # }
+        # return jsonify({"status": "ok", "plots": plots_bact})
+        
+    # except Exception as e: 
+        
+        # traceback.print_exc()
+        # return jsonify({"status": "error", "message": str(e)}), 500
+        
+@app.route('/update_contours', methods=['POST'])
+def update_contours():
+    """Update contour plots for a new timestamp without recomputing everything."""
+    try:
+        data = request.get_json()
+        timestamp = data.get('timestamp')  # Default to 730 if not provided
+        tstind = to_tstind(timestamp)
+        
         plots = {
             'plot-container-T': phys.phys_contour_plots('T', tstind, clr='plasma', web=True),
             'plot-container-M': phys.phys_contour_plots('M', tstind, clr='viridis', web=True),
+            # add other plot types here with their own functions, e.g.:
+            # 'plot-container-scatter': phys.some_other_plot_svg(),
         }
-
-        return jsonify({"status": "ok", "plots": plots})
-
-    except Exception as e:
-
-        traceback.print_exc()
-        return jsonify({"status": "error", "message": str(e)}), 500
         
-@app.route("/plotbact")
-def plotbact():
-    try: 
-        tstmp = int(request.args.get("tstmp", 730))
-        tstind = to_tstind(tstmp)
         plots_bact = {
             'plot-container-bigelow': bact.bigelow_contour(tstind),
-            'plot-container-aw':      bact.aw_contour(tstind),
+            'plot-container-aw': bact.aw_contour(tstind),
+            # add other plot types here with their own functions, e.g.:
+            # 'plot-container-scatter': phys.some_other_plot_svg(),
         }
-        return jsonify({"status": "ok", "plots": plots_bact})
         
-    except Exception as e: 
+        return jsonify({
+            'status': 'success',
+            'plots': plots,
+            'plots_bact': plots_bact
+        })
         
-        traceback.print_exc()
-        return jsonify({"status": "error", "message": str(e)}), 500
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
 
 @app.route("/compute", methods=["POST"])
 def compute():
