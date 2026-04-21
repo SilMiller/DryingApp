@@ -205,7 +205,7 @@ async function computeResult() {
 	} catch (error) {
 		console.error("Compute error:", error);
 		// Optionally show error to user
-		document.getElementById("result").textContent = "Error: " + error.message;
+		// document.getElementById("result").textContent = "Error: " + error.message;
 	} finally {
 		// Hide spinner after everything completes (or if error occurs)
 		if (spinner) spinner.classList.add("d-none");
