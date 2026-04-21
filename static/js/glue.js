@@ -130,77 +130,85 @@ function initSlider(containerId, sliderId, labelId, endpoint) {
 // for all
 
 async function computeResult() {
-	const spans = document.querySelectorAll('.case-value');
-	const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
-	const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
-	const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
-	spans.forEach(span => {
-		const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
-		const caseIdx  = parseInt(span.dataset.case) - 1;
-		data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
-	});
-	const maxSingleRange = Math.max(...Array.from(document.querySelectorAll('input[id^="customRange"]')).map(el => parseInt(el.id.replace('customRange', ''))));
-	const singleData = Array.from({ length: maxSingleRange - numRanges }, (_, i) => {
-		const el = document.getElementById(`customRange${numRanges + i + 1}`);
-		return el ? parseFloat(el.value) || 0 : null;
-	});
+	// Show spinner at the start
+	const spinner = document.getElementById("while-phys-compute");
+	if (spinner) spinner.classList.remove("d-none");
 
-	const response = await fetch("/compute", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ data, singleData })
-	});
-	const result = await response.json();
-	
-	console.log("Full result keys:", Object.keys(result));
-	console.log("Plots object:", result.plots);
-	console.log("plot_bact present:", !!result.plot_bact, result.plot_bact?.slice(0, 30));
-	console.log("Status:", result.status);
+	try {
+		const spans = document.querySelectorAll('.case-value');
+		const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
+		const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
+		const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
+		
+		spans.forEach(span => {
+			const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
+			const caseIdx = parseInt(span.dataset.case) - 1;
+			data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
+		});
+		
+		const maxSingleRange = Math.max(...Array.from(document.querySelectorAll('input[id^="customRange"]')).map(el => parseInt(el.id.replace('customRange', ''))));
+		const singleData = Array.from({ length: maxSingleRange - numRanges }, (_, i) => {
+			const el = document.getElementById(`customRange${numRanges + i + 1}`);
+			return el ? parseFloat(el.value) || 0 : null;
+		});
 
-	if (result.plots) {
-		for (const [key, value] of Object.entries(result.plots)) {
-			console.log(`Plot ${key}: type=${typeof value}, length=${value?.length}, preview=${String(value).slice(0, 100)}`);
-		}
-	}
+		const response = await fetch("/compute", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ data, singleData })
+		});
+		const result = await response.json();
 
-	// Existing scatter plot
-	const img = document.getElementById("plot-img");
-	img.src = "data:image/png;base64," + result.plot;
-	img.style.display = "block";
-	document.getElementById("result").textContent = result.status;
-	
-	// Bacteria plot
-    const imgBact = document.getElementById("plot-img-bact");
-    imgBact.src = "data:image/png;base64," + result.plot_bact;
-    imgBact.style.display = "block";
+		console.log("Full result keys:", Object.keys(result));
+		console.log("Plots object:", result.plots);
+		console.log("plot_bact present:", !!result.plot_bact, result.plot_bact?.slice(0, 30));
+		console.log("Status:", result.status);
 
-
-	// Render all SVG plots — no separate fetch calls needed
-	// renderPlots(result.plots);
-	// renderPlots(result.plots_bact);
-	// initSlider("tst-container",  "timestamp1", "timestampValue1", "/plotcont");
-	// initSlider("tst-container2", "timestamp2", "timestampValue2", "/plotbact");
-	
-	// Multiple contour plots (SVG)
-	if (result.plots) {
-		for (const [key, svgString] of Object.entries(result.plots)) {
-			const plotDiv = document.getElementById(`${key}`);
-			if (plotDiv) {
-				plotDiv.innerHTML = svgString;
-				plotDiv.style.display = "block";
+		if (result.plots) {
+			for (const [key, value] of Object.entries(result.plots)) {
+				console.log(`Plot ${key}: type=${typeof value}, length=${value?.length}, preview=${String(value).slice(0, 100)}`);
 			}
 		}
-	}
 
-	// Multiple bacteria contour plots (SVG)
-	if (result.plots_bact) {
-		for (const [key, svgString] of Object.entries(result.plots_bact)) {
-			const plotDiv = document.getElementById(`${key}`);
-			if (plotDiv) {
-				plotDiv.innerHTML = svgString;
-				plotDiv.style.display = "block";
+		// Existing scatter plot
+		const img = document.getElementById("plot-img");
+		img.src = "data:image/png;base64," + result.plot;
+		img.style.display = "block";
+		document.getElementById("result").textContent = result.status;
+
+		// Bacteria plot
+		const imgBact = document.getElementById("plot-img-bact");
+		imgBact.src = "data:image/png;base64," + result.plot_bact;
+		imgBact.style.display = "block";
+
+		// Multiple contour plots (SVG)
+		if (result.plots) {
+			for (const [key, svgString] of Object.entries(result.plots)) {
+				const plotDiv = document.getElementById(`${key}`);
+				if (plotDiv) {
+					plotDiv.innerHTML = svgString;
+					plotDiv.style.display = "block";
+				}
 			}
 		}
+
+		// Multiple bacteria contour plots (SVG)
+		if (result.plots_bact) {
+			for (const [key, svgString] of Object.entries(result.plots_bact)) {
+				const plotDiv = document.getElementById(`${key}`);
+				if (plotDiv) {
+					plotDiv.innerHTML = svgString;
+					plotDiv.style.display = "block";
+				}
+			}
+		}
+	} catch (error) {
+		console.error("Compute error:", error);
+		// Optionally show error to user
+		document.getElementById("result").textContent = "Error: " + error.message;
+	} finally {
+		// Hide spinner after everything completes (or if error occurs)
+		if (spinner) spinner.classList.add("d-none");
 	}
 }
 
