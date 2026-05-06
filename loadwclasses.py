@@ -375,26 +375,29 @@ class PhysModel:
                 
         return inputraw_lstm
         
-    def input_array_sets(self,inputraw, inputtime):
+    def input_array_sets(self, inputraw, inputtime):
         
-        inputraw = inputraw.T  # Transpose to get (3,5) shape
-        print("new inputraw shape: ", inputraw.shape)
+        inputraw = inputraw.T  # Transpose to get (num_cases, 5) shape
+        num_cases = inputraw.shape[0]  # Get number of cases from the array
+        print(f"new inputraw shape: {inputraw.shape}, num_cases: {num_cases}")
      
         inputtimesq = inputtime**2
         inputtimesine = np.sin(inputtime)
-        inputraw_lstm = np.empty([3, 1221, 8])
+        inputraw_lstm = np.empty([num_cases, 1221, 8])
         
-        # print("still here")
-        
-        for iind in range(3):  # Changed from range(1) to range(3)
+        for iind in range(num_cases):  # Use num_cases instead of hardcoded 3
             inputraw_lstmtemp = np.repeat(inputraw[iind:iind+1, :], 1221, axis=0)
             
-            inputraw_lstm[iind] = np.concatenate((np.concatenate((np.concatenate((inputraw_lstmtemp, inputtime), axis=1), inputtimesq), axis=1), inputtimesine), axis=-1)
-            print("still here")
+            inputraw_lstm[iind] = np.concatenate((
+                np.concatenate((
+                    np.concatenate((inputraw_lstmtemp, inputtime), axis=1), 
+                    inputtimesq), axis=1), 
+                inputtimesine), axis=-1)
+            
             if iind % 50 == 0:
-                print(iind)
+                print(f"Processing case {iind}/{num_cases}")
                 
-        print(inputraw_lstm)
+        print(f"Final inputraw_lstm shape: {inputraw_lstm.shape}")
         
         return inputraw_lstm
   

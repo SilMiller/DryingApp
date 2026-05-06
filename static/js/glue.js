@@ -136,20 +136,25 @@ async function computeResult() {
 
 	try {
 		const spans = document.querySelectorAll('.case-value');
-		const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
+		// const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
+		const numCases = 2;
 		const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
 		const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
 		
 		spans.forEach(span => {
 			const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
 			const caseIdx = parseInt(span.dataset.case) - 1;
-			data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
+			    if (caseIdx < numCases) {
+					data[rangeIdx][caseIdx] = parseFloat(span.textContent); //|| 0;
+				}
+			// data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
 		});
 		
 		const maxSingleRange = Math.max(...Array.from(document.querySelectorAll('input[id^="customRange"]')).map(el => parseInt(el.id.replace('customRange', ''))));
 		const singleData = Array.from({ length: maxSingleRange - numRanges }, (_, i) => {
 			const el = document.getElementById(`customRange${numRanges + i + 1}`);
 			return el ? parseFloat(el.value) || 0 : null;
+			
 		});
 
 		const response = await fetch("/compute", {

@@ -162,8 +162,37 @@
 					<div class="spinner-border text-primary mx-2 d-none" role="status" id="while-phys-compute">
 					  <span class="visually-hidden">Loading...</span>
                     </div>
-					<button class="btn btn-primary">Add case</button>
+
 				  </div>
+				  	<div class="d-flex align-items-center justify-content-center gap-2">
+					  <!-- Decrement Button -->
+					  <button 
+						type="button" 
+						class="btn btn-primary btn-floating" 
+						id="decrementCases"
+						onclick="updateNumCases(-1)"
+						aria-label="Decrease number of cases">
+						<i class="fas fa-minus"></i>
+					  </button>
+					  
+					  <!-- Display Value -->
+					  <div class="border rounded px-4 py-2 bg-light" style="min-width: 60px; text-align: center;">
+						<span id="numCasesDisplay" class="fs-4 fw-bold">2</span>
+					  </div>
+					  
+					  <!-- Increment Button -->
+					  <button 
+						type="button" 
+						class="btn btn-primary btn-floating" 
+						id="incrementCases"
+						onclick="updateNumCases(1)"
+						aria-label="Increase number of cases">
+						<i class="fas fa-plus"></i>
+					  </button>
+					</div>
+
+					<!-- Hidden input to store the actual value -->
+					<input type="hidden" id="numCases" value="2">
 				</div>
 			
 			</section>

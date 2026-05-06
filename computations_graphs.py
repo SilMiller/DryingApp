@@ -429,6 +429,7 @@ class BactComputations(InputComputations):
         self.params = [3.6, 80, 70, 12.62, 22.6]
         
     def get_aw(self): 
+        self.num_cases = self.phys_unit.inputraw_lstm.shape[0]
         self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
         # Replace negative values with 0 in the required arrays
         self.phys_unit.transmulthTtil_padded_dec = np.where(
@@ -476,12 +477,12 @@ class BactComputations(InputComputations):
         # once it is negative, assuming that at later times, temperature does not significantly affect water activity, 
         # you will have that lower temperatures produce more of a log reduction. 
         # (this is the point at which perhaps we need different kinetic data) 
-        self.log_red_0 = np.empty([3,1221])
-        self.log_red_all = np.empty([3,1221,30,60])
+        self.log_red_0 = np.empty([self.num_cases,1221])
+        self.log_red_all = np.empty([self.num_cases,1221,30,60])
         
         print("D_all: ", self.D_all)
         
-        for i in range(3): 
+        for i in range(self.num_cases): 
             
             self.log_red_0[i] = scipy.integrate.cumulative_trapezoid(
                 self.y_deactivation[i], 
@@ -516,11 +517,11 @@ class BactComputations(InputComputations):
         # awref=self.params[8] 
         
         
-        self.k_arr = np.empty([3,1221])
-        self.log_red_arr = np.empty([3,1221])
+        self.k_arr = np.empty([self.num_cases,1221])
+        self.log_red_arr = np.empty([self.num_cases,1221])
         # case =0
         
-        for i in range(3): 
+        for i in range(self.num_cases): 
             
             self.k_arr[i]=k_0*np.exp((Ea/8.314/self.Tdat_repack[i])*beta*(awref-self.awdat_repack[i]))
             print("k_arr: ", self.k_arr)
@@ -549,13 +550,13 @@ class BactComputations(InputComputations):
             ],
             titles     = ['Bigelow Model', 'Arrhenius Model'],
             make_rect_args = (asp_ratio, ['NW', 'NW'], 0.2),
-            num_cases = 3
+            num_cases = self.num_cases
         )
 
         return fig
     
     def bigelow_contour(self, tstind):
-        for valspind in range(3): 
+        for valspind in range(self.num_cases): 
             for tstpind in range(1221): 
                 
                 # Validate data before contour plotting
@@ -590,7 +591,7 @@ class BactComputations(InputComputations):
                                   self.phys_unit.u2_result)
         
     def aw_contour(self, tstind): 
-        for valspind in range(3): 
+        for valspind in range(self.num_cases): 
             for tstpind in range(1221): 
                 
                 # Validate data before contour plotting
