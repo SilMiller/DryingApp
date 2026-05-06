@@ -49,15 +49,83 @@
 		<div class="text-center">
 		  <h4><strong>Input elements</strong></h4>
 		</div>
-		<!--Grid row-->
+		
 		<div class="row align-items-start">
 
-		  <!-- Left block: labels + sliders + case values + controls -->
-		  <div class="col-12 col-xl-6">
+		  <!-- Left side - inputs -->
+		  <div class="col-xl-6">
+			<!-- phys parameters -->
 			<section id="demo" class="">
+								
+		
+					
+					
+				
+				<!-- Which case row — aligned to the grid -->
+				<div class="row justify-content-end mb-3">
+				  <div class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">
+					<span>Cases</span>
+				  </div>
+				  
+				</div>
+				
+				<!-- Which case row — aligned to the grid -->
+				<div class="row justify-content-end mb-3">
+				  <!-- <div class="col-auto"> -->
+				  <div class="d-flex align-items-center justify-content-end gap-2">
+					  <!-- Decrement Button -->
+					  <button 
+						type="button" 
+						class="btn btn-primary btn-floating" 
+						id="decrementCases"
+						onclick="updateNumCases(-1)"
+						aria-label="Decrease number of cases">
+						<i class="fas fa-minus"></i>
+					  </button>
+					  
+					  <!-- Display Value -->
+					  <div class="border rounded px-4 py-2" style="text-align: center;">
+						<span id="numCasesDisplay" class="fs-4 fw-bold">2</span>
+					  </div>
+					  
+					  <!-- Increment Button -->
+					  <button 
+						type="button" 
+						class="btn btn-primary btn-floating" 
+						id="incrementCases"
+						onclick="updateNumCases(1)"
+						aria-label="Increase number of cases">
+						<i class="fas fa-plus"></i>
+					  </button>
+					<!-- </div> -->
+
+
+
+
+					<!-- Hidden input to store the actual value -->
+					<input type="hidden" id="numCases" value="2">
+					
+
+				  </div>
+				</div>
+				
+				<!-- Which case row — aligned to the grid -->
+				<div class="row justify-content-end mb-3">
+				  <div class="col-auto">
+					<div class="btn-group" role="group">
+					  <input type="radio" class="btn-check" name="caseSelect" id="case1" value="1" autocomplete="off" checked>
+					  <label class="btn btn-case1" for="case1">1</label>
+					  <input type="radio" class="btn-check" name="caseSelect" id="case2" value="2" autocomplete="off">
+					  <label class="btn btn-case2" for="case2">2</label>
+					  <input type="radio" class="btn-check" name="caseSelect" id="case3" value="3" autocomplete="off">
+					  <label class="btn btn-case3" for="case3">3</label>
+					</div>
+				  </div>
+				</div>
+
 
 				<!-- Parameter rows -->
-				<div class="row align-items-left mb-3">
+				<div class="row justify-content-end mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Drying temperature (C):</label>
 				  <div class="col-12 col-sm">
 					<div class="range" data-mdb-range-init>
@@ -72,7 +140,7 @@
 				  </div>
 				</div>
 
-				<div class="row align-items-left mb-3">
+				<div class="row justify-content-end mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">RH (%):</label>
 				  <div class="col-12 col-sm">
 					<div class="range" data-mdb-range-init>
@@ -88,7 +156,7 @@
 				  </div>
 				</div>
 
-				<div class="row align-items-left mb-3">
+				<div class="row justify-content-end mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Heat transfer coeff (W/m²K):</label>
 				  <div class="col-12 col-sm">
 					<div class="range" data-mdb-range-init>
@@ -104,7 +172,7 @@
 				  </div>
 				</div>
 
-				<div class="row align-items-left mb-3">
+				<div class="row justify-content-end mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Thickness (cm):</label>
 				  <div class="col-12 col-sm">
 					<div class="range" data-mdb-range-init>
@@ -120,7 +188,7 @@
 				  </div>
 				</div>
 
-				<div class="row align-items-left mb-3">
+				<div class="row justify-content-end mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Width (cm):</label>
 				  <div class="col-12 col-sm">
 					<div class="range" data-mdb-range-init>
@@ -136,24 +204,6 @@
 				  </div>
 				</div>
 
-				<!-- Which case row — aligned to the grid -->
-				<div class="row align-items-center mb-3">
-				  <div class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">
-					<span>Which case?</span>
-				  </div>
-				  <div class="col-sm"></div> <!-- spacer to push radio group to case-values column -->
-				  <div class="col-auto">
-					<div class="btn-group" role="group">
-					  <input type="radio" class="btn-check" name="caseSelect" id="case1" value="1" autocomplete="off" checked>
-					  <label class="btn btn-case1" for="case1">1</label>
-					  <input type="radio" class="btn-check" name="caseSelect" id="case2" value="2" autocomplete="off">
-					  <label class="btn btn-case2" for="case2">2</label>
-					  <input type="radio" class="btn-check" name="caseSelect" id="case3" value="3" autocomplete="off">
-					  <label class="btn btn-case3" for="case3">3</label>
-					</div>
-				  </div>
-				</div>
-
 				<!-- Compute button — centered within this block -->
 				<div class="row">
 
@@ -161,44 +211,16 @@
 					<button class="btn btn-primary" onclick="computeResult()">Compute</button>
 					<div class="spinner-border text-primary mx-2 d-none" role="status" id="while-phys-compute">
 					  <span class="visually-hidden">Loading...</span>
-                    </div>
-
-				  </div>
-				  	<div class="d-flex align-items-center justify-content-center gap-2">
-					  <!-- Decrement Button -->
-					  <button 
-						type="button" 
-						class="btn btn-primary btn-floating" 
-						id="decrementCases"
-						onclick="updateNumCases(-1)"
-						aria-label="Decrease number of cases">
-						<i class="fas fa-minus"></i>
-					  </button>
-					  
-					  <!-- Display Value -->
-					  <div class="border rounded px-4 py-2 bg-light" style="min-width: 60px; text-align: center;">
-						<span id="numCasesDisplay" class="fs-4 fw-bold">2</span>
-					  </div>
-					  
-					  <!-- Increment Button -->
-					  <button 
-						type="button" 
-						class="btn btn-primary btn-floating" 
-						id="incrementCases"
-						onclick="updateNumCases(1)"
-						aria-label="Increase number of cases">
-						<i class="fas fa-plus"></i>
-					  </button>
 					</div>
 
-					<!-- Hidden input to store the actual value -->
-					<input type="hidden" id="numCases" value="2">
+				  </div>
+
 				</div>
 			
 			</section>
 			
 			<hr class="my-3">
-			
+			<!-- bact parameters -->
 			<section class="">
 				<div class="row align-items-left mb-3">
 				  <label class="col-12 col-sm-auto text-sm-end text-nowrap" style="min-width:200px">Width (cm):</label>
@@ -324,7 +346,7 @@
 
 		  </div>
 
-		  <!-- Graphs column — tabbed -->
+		  <!-- Right side - graphs -->
 		  <div class="col">
 
 			<!-- Tab nav -->

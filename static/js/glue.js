@@ -76,6 +76,46 @@
 
 
 
+function updateNumCases(change) {
+  const input = document.getElementById('numCases');
+  const display = document.getElementById('numCasesDisplay');
+  const decrementBtn = document.getElementById('decrementCases');
+  const incrementBtn = document.getElementById('incrementCases');
+  
+  let currentValue = parseInt(input.value);
+  let newValue = currentValue + change;
+  
+  // Enforce min/max bounds
+  if (newValue < 1) newValue = 1;
+  if (newValue > 3) newValue = 3;
+  
+  // Update value
+  input.value = newValue;
+  display.textContent = newValue;
+  
+  // Update button states
+  if (newValue <= 1) {
+    decrementBtn.classList.add('disabled');
+    decrementBtn.disabled = true;
+  } else {
+    decrementBtn.classList.remove('disabled');
+    decrementBtn.disabled = false;
+  }
+  
+  if (newValue >= 3) {
+    incrementBtn.classList.add('disabled');
+    incrementBtn.disabled = true;
+  } else {
+    incrementBtn.classList.remove('disabled');
+    incrementBtn.disabled = false;
+  }
+}
+
+// Initialize button states on page load
+document.addEventListener('DOMContentLoaded', function() {
+  updateNumCases(0); // This will set initial button states without changing value
+});
+
 
 // async function fetchPlots(endpoint, tstmp) {
   // try {
