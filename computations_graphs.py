@@ -666,14 +666,6 @@ class BactComputations(InputComputations):
 def index():
     return render_template("basic-gui.html")
 
-# @app.route('/plot/<plot_type>/<int:tstind>')
-# def get_plot(plot_type, tstind):
-    # if plot_type not in ('T', 'M'):
-        # return "Invalid plot type", 400
-
-    # clr = "plasma" if plot_type == 'T' else "viridis"
-    # svg = model.phys_contour_plots(plot_type, tstind, clr=clr, web=True)
-    # return Response(svg, mimetype='image/svg+xml')
  
 def to_tstind(tmstp): 
     tmstp = tmstp*3600
@@ -686,40 +678,6 @@ def to_tmstp(tstind):
     
     return (int(inputtime[tstind,0]))/3600 
     
-# @app.route("/plotcont", methods=["GET"])
-# def timed_contour_plot():
-    # try:
-        # tstmp = int(request.args.get("tstmp", 1.5))
-        # # tstind = to_tstind(tstmp)
-        # tstind = 730
-        # plots = {
-            # 'plot-container-T': phys.phys_contour_plots('T', tstind, clr='plasma', web=True),
-            # 'plot-container-M': phys.phys_contour_plots('M', tstind, clr='viridis', web=True),
-        # }
-
-        # return jsonify({"status": "ok", "plots": plots})
-
-    # except Exception as e:
-
-        # traceback.print_exc()
-        # return jsonify({"status": "error", "message": str(e)}), 500
-        
-# @app.route("/plotbact")
-# def plotbact():
-    # try: 
-        # tstmp = int(request.args.get("tstmp", 730))
-        # # tstind = to_tstind(tstmp)
-        # tstind = 730
-        # plots_bact = {
-            # 'plot-container-bigelow': bact.bigelow_contour(tstind),
-            # 'plot-container-aw':      bact.aw_contour(tstind),
-        # }
-        # return jsonify({"status": "ok", "plots": plots_bact})
-        
-    # except Exception as e: 
-        
-        # traceback.print_exc()
-        # return jsonify({"status": "error", "message": str(e)}), 500
         
 @app.route('/update_contours', methods=['POST'])
 def update_contours():
@@ -777,7 +735,9 @@ def update_contours_bact():
 def compute():
     try:
         payload = request.get_json()
-        multi_data = payload["data"]  # [range][case], shape [5][3]
+        multi_data = payload["data"]
+        print("multidata: ", multi_data)
+        # [range][case], shape [5][3]
         single_data = payload["singleData"]  # flat array [customRange6, 7, 8, ...]
         print("Received single_data:", single_data)
 

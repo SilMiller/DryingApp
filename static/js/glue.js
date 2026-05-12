@@ -177,14 +177,24 @@ async function computeResult() {
 	try {
 		const spans = document.querySelectorAll('.case-value');
 		// const numCases = Math.max(...[...spans].map(s => parseInt(s.dataset.case)));
-		const numCases = 2;
+		// const numCases = 1
+		const numCases = parseFloat(document.getElementById("numCases").value);
+		console.log("numCases:", numCases);
 		const numRanges = Math.max(...[...spans].map(s => parseInt(s.dataset.range.replace('customRange', ''))));
+		console.log("numRanges:", numRanges);
 		const data = Array.from({ length: numRanges }, () => Array(numCases).fill(null));
+		
+		
+		console.log("Total spans found:", spans.length);
+		
+		
 		
 		spans.forEach(span => {
 			const rangeIdx = parseInt(span.dataset.range.replace('customRange', '')) - 1;
 			const caseIdx = parseInt(span.dataset.case) - 1;
+			console.log(`Processing: rangeIdx=${rangeIdx}, caseIdx=${caseIdx}, numCases=${numCases}, included=${caseIdx < numCases}`);
 			    if (caseIdx < numCases) {
+					console.log(`Added data[${rangeIdx}][${caseIdx}] = ${data[rangeIdx][caseIdx]}`);
 					data[rangeIdx][caseIdx] = parseFloat(span.textContent); //|| 0;
 				}
 			// data[rangeIdx][caseIdx] = parseFloat(span.textContent) || 0;
