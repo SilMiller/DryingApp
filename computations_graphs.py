@@ -26,7 +26,7 @@ app = Flask(__name__)
 
 
 
-class InputComputations:
+class genericPlots:
     def __init__(self):
         pass
      
@@ -132,26 +132,7 @@ class InputComputations:
         setattr(self, cbar_attr, cbar_list)
 
         return fig 
-        
-    def contour_plot(self, plot_type='T', tstind=730, clr="plasma",
-                     data=None, meshplotx=None, meshploty=None,
-                     u1_result=None, u2_result=None):
-
-        fig = self._build_contour_figure(plot_type, tstind, clr,
-                                         data, meshplotx, meshploty,
-                                         u1_result, u2_result)
-
-        widget_attr = 'cont' + plot_type + '_widget'
-
-        if not hasattr(self, widget_attr) or getattr(self, widget_attr) is None:
-            setattr(self, widget_attr, FigureCanvasKivyAgg(fig))
-            print(f"The invoked {plot_type} contour graph is now a property of its parent")
-        else:
-            getattr(self, widget_attr).draw()
-            print(f"The {plot_type} contour graph has been updated")
-
-        return getattr(self, widget_attr)
-
+       
     def contour_plot_svg(self, plot_type='T', tstind=730, clr="plasma",
                          data=None, meshplotx=None, meshploty=None,
                          u1_result=None, u2_result=None):
@@ -274,9 +255,41 @@ class InputComputations:
 
         return fig
 
+class ResultsData():
+    def __init__(self, predictor):
+        pass
+        
+        
+    def preload_files(self):
+        self.predictor = PhysModel()
+        
+
+    def predict_T_cl(self, multi_data):
+        
+        self.inputtime = np.array(list(range(0,201))+list(range(205,2005,5))+list(range(2020,10020,20))+list(range(10100,36100,100))).reshape(1221,-1)
+                       
+        #self.inputraw_lstm = self.predictor.input_array(self.params, self.inputtime)
+        self.inputraw_lstm = self.predictor.input_array_sets(multi_data, self.inputtime)
+        
+        print("\n\n\n inputraw_lstm shape: ", self.inputraw_lstm.shape)
+        print("inputraw_lstm (first part): ", self.inputraw_lstm[:,0:20,:])
+        
+        Ztest_transcombmulthtil_padded_mmsc = self.predictor.enc_cl_T_prediction(self.inputraw_lstm)
+           
+        
+        self.transmulthTtil_padded_dec = self.predictor.T_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)    
+        self.transmulthcltil_padded_dec = self.predictor.cl_data(Ztest_transcombmulthtil_padded_mmsc, self.inputraw_lstm)  
+
+        self.num_sets = self.inputraw_lstm.shape[0]      
+
+    
+    def predict_u1_u2(self): 
+        self.u1_result, self.u2_result = self.predictor.u_data(self.inputraw_lstm)  
+
+    
 
 
-class PhysComputations(InputComputations):
+class PhysPlots(genericPlots):
     def __init__(self):
         pass
         
@@ -380,7 +393,6 @@ class PhysComputations(InputComputations):
 
     
     def phys_contour_plots(self, plot_type='T', tstind=730, clr="plasma", web=True):
-
         if plot_type == 'T':
             data = self.transmulthTtil_padded_dec
             data = data - 273.15
@@ -412,7 +424,7 @@ class PhysComputations(InputComputations):
     def cl_contour_data(self, tstind):
         return self.phys_contour_plots('M',tstind, clr="viridis")
 
-class BactComputations(InputComputations):
+class BactPlots(genericPlots):
     def __init__(self):
         pass       
  
@@ -808,9 +820,9 @@ def compute():
         traceback.print_exc()
         return jsonify({"status": "error", "message": str(e)}), 500
         
-phys = PhysComputations()
+phys = PhysPlots()
 phys.preload_files()
-bact = BactComputations()
+bact = BactPlots()
 bact.phys_unit = phys
 if __name__ == "__main__":
     app.run(debug=True)
